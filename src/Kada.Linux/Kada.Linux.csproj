@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Kada</RootNamespace>
+    <AssemblyName>kada</AssemblyName>
+    <Version>1.1.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AvaloniaBuildTelemetryOptOut>true</AvaloniaBuildTelemetryOptOut>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>false</TieredPGO>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Kada.Services" />
+    <SupportedPlatform Remove="@(SupportedPlatform)" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute"><_Parameter1>linux</_Parameter1></AssemblyAttribute>
+    <Compile Include="../Kada/Core/*.cs" LinkBase="Core" />
+    <Compile Include="../Kada/Ortak/*.cs" LinkBase="Ortak" />
+    <Compile Include="../Kada/Services/Gunluk.cs" LinkBase="Ortak" />
+    <AvaloniaResource Include="paket/kada.png" Link="Assets/kada.png" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageReference Include="Svg.Skia" Version="5.0.0" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
+    <PackageReference Include="Anthropic" Version="13.25.0" />
+  </ItemGroup>
+</Project>

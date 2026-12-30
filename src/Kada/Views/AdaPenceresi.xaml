@@ -1,0 +1,405 @@
+<Window x:Class="Kada.Views.AdaPenceresi"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:Kada.Views"
+        Title="KADA" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" Topmost="True" WindowStartupLocation="Manual"
+        UseLayoutRounding="True" TextOptions.TextRenderingMode="Grayscale" TextOptions.TextFormattingMode="Ideal"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" Foreground="White">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Vurgu" Color="#0A84FF"/>
+    <SolidColorBrush x:Key="Soluk" Color="#A6FFFFFF"/>
+    <SolidColorBrush x:Key="Zemin" Color="#000000"/>
+    <SolidColorBrush x:Key="Cerceve" Color="#26FFFFFF"/>
+    <Style TargetType="v:Simge">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=16, FallbackValue=16}" Background="{TemplateBinding Background}"/>
+              <Border x:Name="H" CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=16, FallbackValue=16}" Background="#26FFFFFF" Opacity="0"/>
+              <Border x:Name="U" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="H" Property="Opacity" Value="1"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="U" Property="Opacity" Value="0.6"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="U" Property="Opacity" Value="0.3"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="IkonDugme" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="ContentTemplate">
+        <Setter.Value><DataTemplate><v:Simge Text="{Binding}"/></DataTemplate></Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Sekmeler sade beyaz simgedir; yalnızca seçili olan renklenir. -->
+    <Style x:Key="SekmeDugme" TargetType="Button">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="Width" Value="38"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Border x:Name="H" Width="30" Height="30" CornerRadius="10" Background="#26FFFFFF" Opacity="0"/>
+              <Border x:Name="K" Width="30" Height="30" CornerRadius="10" Background="{TemplateBinding Background}" Opacity="0"/>
+              <v:Simge x:Name="S" Text="{TemplateBinding Content}" Opacity="0.72"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="H" Property="Opacity" Value="1"/><Setter TargetName="S" Property="Opacity" Value="1"/></Trigger>
+              <Trigger Property="Tag" Value="secili"><Setter TargetName="K" Property="Opacity" Value="1"/><Setter TargetName="S" Property="Opacity" Value="1"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Hap" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="#1FFFFFFF"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="Kok" Background="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Top">
+    <Canvas x:Name="Sahne" Width="560" Height="372">
+      <Border x:Name="Hap" Background="{DynamicResource Zemin}" BorderBrush="{DynamicResource Cerceve}" BorderThickness="1">
+        <Canvas x:Name="Icerik">
+
+          <Grid x:Name="KatBos" Width="84" Height="32">
+            <TextBlock x:Name="BosSaat" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+          </Grid>
+
+          <Grid x:Name="KatMuzik" Width="250" Height="36">
+            <Border Width="24" Height="24" CornerRadius="6" HorizontalAlignment="Left" Margin="7,0" Background="#26FFFFFF">
+              <Grid>
+                <v:Simge  Text="&#xE8D6;" FontSize="12"/>
+                <Border x:Name="KapakKucuk" CornerRadius="6"/>
+              </Grid>
+            </Border>
+            <TextBlock x:Name="MuzikKisa" Margin="40,0,44,1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <v:Dalga x:Name="DalgaKucuk" Width="20" Height="16" HorizontalAlignment="Right" Margin="0,0,14,0" Dolgu="{DynamicResource Vurgu}"/>
+          </Grid>
+
+          <Grid x:Name="KatUyari" Width="270" Height="42">
+            <v:Simge x:Name="UyariIkon"  HorizontalAlignment="Left" Margin="16,0,0,0" FontSize="17"/>
+            <TextBlock x:Name="UyariYazi" Margin="44,0,64,1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <v:Cubuk x:Name="UyariCubuk" Margin="46,0,64,0" Height="16" Dolgu="White"/>
+            <TextBlock x:Name="UyariSag" HorizontalAlignment="Right" Margin="0,0,18,1" VerticalAlignment="Center" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+          </Grid>
+
+          <Grid x:Name="KatAcik" Width="480" Height="352">
+            <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Margin="17,10,0,0" VerticalAlignment="Center">
+              <Button x:Name="SekmeKontrol" Style="{StaticResource SekmeDugme}" Content="&#xE9E9;" Click="SekmeTikla" AutomationProperties.Name="Hızlı ayarlar">
+                <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#4DA3FF" Offset="0"/><GradientStop Color="#0A6CF0" Offset="1"/></LinearGradientBrush></Button.Background>
+              </Button>
+              <Button x:Name="SekmeMuzik" Style="{StaticResource SekmeDugme}" Content="&#xE8D6;" Click="SekmeTikla" AutomationProperties.Name="Müzik">
+                <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF5C7A" Offset="0"/><GradientStop Color="#E0284F" Offset="1"/></LinearGradientBrush></Button.Background>
+              </Button>
+              <Button x:Name="SekmeUygulama" Style="{StaticResource SekmeDugme}" Content="&#xE71D;" Click="SekmeTikla" AutomationProperties.Name="Uygulamalar">
+                <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF8A4D" Offset="0"/><GradientStop Color="#E3541A" Offset="1"/></LinearGradientBrush></Button.Background>
+              </Button>
+              <Button x:Name="SekmePano" Style="{StaticResource SekmeDugme}" Content="&#xE77F;" Click="SekmeTikla" AutomationProperties.Name="Pano ve dosya rafı">
+                <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFB340" Offset="0"/><GradientStop Color="#E08600" Offset="1"/></LinearGradientBrush></Button.Background>
+              </Button>
+              <Button x:Name="SekmePc" Style="{StaticResource SekmeDugme}" Content="&#xE7F8;" Click="SekmeTikla" AutomationProperties.Name="Bilgisayar">
+                <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#4CD471" Offset="0"/><GradientStop Color="#1D9E43" Offset="1"/></LinearGradientBrush></Button.Background>
+              </Button>
+              <Grid>
+                <Button x:Name="SekmeYz" Style="{StaticResource SekmeDugme}" Content="&#xE8BD;" Click="SekmeTikla" AutomationProperties.Name="Yapay zekâ">
+                  <Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#B388FF" Offset="0"/><GradientStop Color="#7A4DE0" Offset="1"/></LinearGradientBrush></Button.Background>
+                </Button>
+              </Grid>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,16,0" VerticalAlignment="Center">
+              <TextBlock x:Name="AcikSaat" VerticalAlignment="Center" Margin="0,0,6,1" Foreground="{DynamicResource Soluk}"/>
+              <Button x:Name="IgneDugme" Style="{StaticResource IkonDugme}" Width="28" Click="IgneTikla"/>
+              <Button Style="{StaticResource IkonDugme}" Width="28" Content="&#xE713;" Click="AyarTikla" ToolTip="Ayarlar" AutomationProperties.Name="Ayarlar"/>
+            </StackPanel>
+
+            <Border x:Name="SayfaSecici" Grid.Row="1" Height="28" Margin="22,6,22,2" CornerRadius="14" Background="#17FFFFFF">
+              <UniformGrid x:Name="SayfaDugmeleri" Rows="1" Margin="1"/>
+            </Border>
+
+            <StackPanel x:Name="SayfaKontrol" Grid.Row="2" Margin="22,10,22,0" VerticalAlignment="Top">
+              <StackPanel x:Name="KontrolAna">
+              <UniformGrid Rows="1" Height="50" Margin="-4,0">
+                <Border x:Name="WifiKaro" CornerRadius="16" Margin="4,0">
+                  <Grid>
+                    <Button x:Name="WifiDugme" Tag="16" Click="WifiTikla" AutomationProperties.Name="Wi-Fi">
+                      <Grid Width="206" Height="50">
+                        <v:Simge x:Name="WifiIkon" Text="&#xE701;" FontSize="18" HorizontalAlignment="Left" Margin="13,0,0,0"/>
+                        <StackPanel VerticalAlignment="Center" Margin="46,0,40,1"><TextBlock Text="Wi-Fi" FontWeight="SemiBold"/><TextBlock x:Name="WifiAlt" FontSize="11" Opacity="0.85" TextTrimming="CharacterEllipsis"/></StackPanel>
+                      </Grid>
+                    </Button>
+                    <Button Style="{StaticResource IkonDugme}" FontSize="12" HorizontalAlignment="Right" Margin="0,0,4,0" Content="&#xE76C;" Click="WifiListe" ToolTip="Ağları göster" AutomationProperties.Name="Ağları göster"/>
+                  </Grid>
+                </Border>
+                <Border x:Name="BluetoothKaro" CornerRadius="16" Margin="4,0">
+                  <Grid>
+                    <Button x:Name="BluetoothDugme" Tag="16" Click="BluetoothTikla" AutomationProperties.Name="Bluetooth">
+                      <Grid Width="206" Height="50">
+                        <v:Simge x:Name="BluetoothIkon" Text="&#xE702;" FontSize="18" HorizontalAlignment="Left" Margin="13,0,0,0"/>
+                        <StackPanel VerticalAlignment="Center" Margin="46,0,40,1"><TextBlock Text="Bluetooth" FontWeight="SemiBold"/><TextBlock x:Name="BluetoothAlt" FontSize="11" Opacity="0.85" TextTrimming="CharacterEllipsis"/></StackPanel>
+                      </Grid>
+                    </Button>
+                    <Button Style="{StaticResource IkonDugme}" FontSize="12" HorizontalAlignment="Right" Margin="0,0,4,0" Content="&#xE76C;" Click="BluetoothListe" ToolTip="Cihazları göster" AutomationProperties.Name="Bluetooth cihazlarını göster"/>
+                  </Grid>
+                </Border>
+              </UniformGrid>
+              <Grid Height="30" Margin="0,8,0,0">
+                <Button x:Name="SesDugme" Style="{StaticResource IkonDugme}" Width="30" Height="28" FontSize="16" HorizontalAlignment="Left" Click="SesTikla" ToolTip="Sesi kapat ya da aç" AutomationProperties.Name="Sesi kapat veya aç"/>
+                <v:Cubuk x:Name="SesCubuk" Height="22" Kalinlik="7" Margin="40,0,86,0" Dolgu="White" AutomationProperties.Name="Ses düzeyi"/>
+                <TextBlock x:Name="SesDeger" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,34,1" Typography.NumeralAlignment="Tabular"/>
+                <Button Style="{StaticResource IkonDugme}" Width="28" Height="28" FontSize="12" HorizontalAlignment="Right" Content="&#xE76C;" Click="SesCikisiTikla" ToolTip="Ses çıkışını seç" AutomationProperties.Name="Ses çıkışını seç"/>
+              </Grid>
+              <ScrollViewer x:Name="SesCikislari" VerticalScrollBarVisibility="Hidden" MaxHeight="120" Margin="0,6,0,0" Focusable="False" Visibility="Collapsed">
+                <StackPanel x:Name="SesCikisListesi"/>
+              </ScrollViewer>
+              <StackPanel x:Name="KontrolAlt">
+                <Grid x:Name="ParlaklikSatiri" Height="30">
+                  <v:Simge Text="&#xE706;" FontSize="16" HorizontalAlignment="Left" Margin="6,0,0,0"/>
+                  <v:Cubuk x:Name="ParlaklikCubuk" Height="22" Kalinlik="7" Margin="40,0,86,0" Dolgu="White" AutomationProperties.Name="Ekran parlaklığı"/>
+                  <TextBlock x:Name="ParlaklikDeger" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,34,1" Typography.NumeralAlignment="Tabular"/>
+                </Grid>
+                <UniformGrid x:Name="KontrolSatiri" Rows="1" Margin="0,8,0,0"/>
+                <UniformGrid x:Name="DigerSatiri" Rows="1" Margin="0,4,0,0" Visibility="Collapsed"/>
+                <TextBlock x:Name="AracNotu" Height="20" Margin="0,6,0,0" FontSize="12" Foreground="{DynamicResource Soluk}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              </StackPanel>
+              <Grid x:Name="KontrolListe" Visibility="Collapsed">
+                <Button Style="{StaticResource Hap}" Height="28" Margin="0" Padding="8,0,12,0" HorizontalAlignment="Left" VerticalAlignment="Top" Click="ListeGeriTikla" AutomationProperties.Name="Geri">
+                  <StackPanel Orientation="Horizontal"><v:Simge Text="&#xE76B;" FontSize="11" Margin="0,0,5,0"/><TextBlock x:Name="ListeBaslik" FontWeight="SemiBold"/></StackPanel>
+                </Button>
+                <Button x:Name="ListeAnahtar" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ListeAnahtarTikla"/>
+                <ScrollViewer x:Name="ListeKaydir" VerticalScrollBarVisibility="Hidden" Margin="0,36" Focusable="False">
+                  <StackPanel x:Name="ListeSatirlari"/>
+                </ScrollViewer>
+                <Button x:Name="ListeAra" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" Click="ListeAraTikla"/>
+                <Button Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="Windows ayarları" Click="ListeWindowsTikla"/>
+              </Grid>
+            </StackPanel>
+
+            <Grid x:Name="SayfaMuzik" Grid.Row="2" Margin="22,6,22,14">
+              <Border CornerRadius="17" Height="34" Background="#1FFFFFFF" VerticalAlignment="Top">
+                <Grid>
+                  <v:Simge Text="&#xE721;" FontSize="13" HorizontalAlignment="Left" Margin="12,0,0,0" Foreground="{DynamicResource Soluk}"/>
+                  <TextBlock x:Name="AramaIpucu" Text="Şarkı ya da sanatçı ara" Margin="37,0" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}" IsHitTestVisible="False"/>
+                  <TextBox x:Name="AramaKutusu" Margin="33,0,40,0" MaxLength="200" VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" SelectionBrush="{DynamicResource Vurgu}" FocusVisualStyle="{x:Null}"
+                           PreviewMouseLeftButtonDown="YaziBasladi" TextChanged="KutuDegisti" KeyDown="AramaTus" AutomationProperties.Name="Şarkı ara"/>
+                  <Button x:Name="AramaSil" Style="{StaticResource IkonDugme}" FontSize="12" HorizontalAlignment="Right" Content="&#xE711;" Visibility="Collapsed" Click="AramaSilTikla" AutomationProperties.Name="Aramayı temizle"/>
+                </Grid>
+              </Border>
+              <TextBlock x:Name="AramaNotu" Margin="16,44,0,0" VerticalAlignment="Top" Foreground="{DynamicResource Soluk}"/>
+              <StackPanel x:Name="Sonuclar" Margin="-4,42,-4,0"/>
+              <Grid x:Name="MuzikVar" Height="104" VerticalAlignment="Top" Margin="0,46,0,0">
+                <Border Width="104" Height="104" CornerRadius="14" HorizontalAlignment="Left" Background="#1FFFFFFF">
+                  <Grid>
+                    <v:Simge  Text="&#xE8D6;" FontSize="34" Foreground="{DynamicResource Soluk}"/>
+                    <Border x:Name="KapakBuyuk" CornerRadius="14"/>
+                  </Grid>
+                </Border>
+                <Grid Margin="120,0,0,0">
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <TextBlock x:Name="MuzikBaslik" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,30,0"/>
+                  <v:Dalga x:Name="DalgaBuyuk" Width="20" Height="16" HorizontalAlignment="Right" Dolgu="{DynamicResource Vurgu}"/>
+                  <TextBlock x:Name="MuzikSanatci" Grid.Row="1" Foreground="{DynamicResource Soluk}" TextTrimming="CharacterEllipsis"/>
+                  <Grid x:Name="KonumSatiri" Grid.Row="2" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="34"/><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="34"/></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="KonumYazi" FontSize="11" Foreground="{DynamicResource Soluk}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                    <v:Cubuk x:Name="KonumCubuk" Grid.Column="1" Height="16" BirakincaBildir="True" Dolgu="{DynamicResource Vurgu}"/>
+                    <TextBlock x:Name="SureYazi" Grid.Column="2" FontSize="11" Foreground="{DynamicResource Soluk}" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
+                  </Grid>
+                  <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button x:Name="DugmeOnceki" Style="{StaticResource IkonDugme}" FontSize="16" Content="&#xE892;" Click="OncekiTikla" AutomationProperties.Name="Önceki"/>
+                    <Button x:Name="DugmeOynat" Style="{StaticResource IkonDugme}" FontSize="20" Width="40" Margin="14,0" Click="OynatTikla" AutomationProperties.Name="Oynat veya duraklat"/>
+                    <Button x:Name="DugmeSonraki" Style="{StaticResource IkonDugme}" FontSize="16" Content="&#xE893;" Click="SonrakiTikla" AutomationProperties.Name="Sonraki"/>
+                  </StackPanel>
+                </Grid>
+              </Grid>
+              <Grid x:Name="MuzikSes" Height="28" VerticalAlignment="Top">
+                <Button x:Name="MuzikSesDugme" Style="{StaticResource IkonDugme}" Width="30" Height="28" FontSize="16" HorizontalAlignment="Left" Click="MuzikSesTikla" AutomationProperties.Name="Şarkının sesini kapat veya aç"/>
+                <v:Cubuk x:Name="MuzikSesCubuk" Height="22" Kalinlik="6" Margin="40,0,56,0" Dolgu="White" AutomationProperties.Name="Şarkının sesi"/>
+                <TextBlock x:Name="MuzikSesDeger" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,1" Typography.NumeralAlignment="Tabular"/>
+              </Grid>
+              <Grid x:Name="MuzikYok" Height="28" VerticalAlignment="Top" Margin="0,46,0,0">
+                <TextBlock Text="Şu an çalan bir şey yok" Margin="16,0,0,0" Foreground="{DynamicResource Soluk}" VerticalAlignment="Center"/>
+                <Button x:Name="YtDugme" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Click="YtGosterTikla"/>
+              </Grid>
+            </Grid>
+
+            <Grid x:Name="SayfaMod" Grid.Row="2" VerticalAlignment="Top" Margin="22,6,22,0">
+              <Grid.RowDefinitions><RowDefinition Height="90"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <UniformGrid Rows="1" Margin="-4,0">
+                <Button x:Name="ModOfis" Tag="16" Margin="4,0" Click="ModTikla">
+                  <StackPanel><v:Simge x:Name="ModOfisSimge" Text="&#xE821;" FontSize="22"/><TextBlock x:Name="ModOfisAd" Text="Ofis" Margin="0,6,0,0" HorizontalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="ModOyun" Tag="16" Margin="4,0" Click="ModTikla">
+                  <StackPanel><v:Simge x:Name="ModOyunSimge" Text="&#xE7FC;" FontSize="22"/><TextBlock x:Name="ModOyunAd" Text="Oyun" Margin="0,6,0,0" HorizontalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="ModPerformans" Tag="16" Margin="4,0" Click="ModTikla">
+                  <StackPanel><v:Simge  Text="&#xE945;" FontSize="22"/><TextBlock Text="Performans" Margin="0,6,0,0" HorizontalAlignment="Center"/></StackPanel>
+                </Button>
+              </UniformGrid>
+              <TextBlock x:Name="ModBilgi" Grid.Row="1" Margin="0,10,0,0" Height="18" Foreground="{DynamicResource Soluk}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <Grid x:Name="EsitleSatiri" Grid.Row="2" Margin="0,8,0,0" Height="30" Visibility="Collapsed">
+                <TextBlock Text="Excalibur ekranı da değişsin (bir kez izin ister)" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}"/>
+                <Button Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Content="İzin ver" Click="EsitleTikla"/>
+              </Grid>
+            </Grid>
+
+            <Grid x:Name="SayfaUygulama" Grid.Row="2" Margin="22,6,22,0" Height="122" VerticalAlignment="Top">
+              <ScrollViewer VerticalScrollBarVisibility="Hidden" Height="96" VerticalAlignment="Top" Focusable="False">
+                <WrapPanel x:Name="PencereListesi" Margin="0,0,-8,0"/>
+              </ScrollViewer>
+              <TextBlock x:Name="PencereAdi" VerticalAlignment="Bottom" Foreground="{DynamicResource Soluk}" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+
+            <Grid x:Name="SayfaSik" Grid.Row="2" Margin="22,6,22,0" Height="176" VerticalAlignment="Top">
+              <WrapPanel x:Name="SikListesi" Margin="-4,0" VerticalAlignment="Top"/>
+              <TextBlock x:Name="SikNotu" VerticalAlignment="Bottom" Margin="0,0,0,5" Foreground="{DynamicResource Soluk}"/>
+              <Button x:Name="SikGeriAl" Style="{StaticResource Hap}" Height="26" Margin="0" Content="Çıkarılanları geri getir" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="SikGeriAlTikla"/>
+            </Grid>
+
+            <Grid x:Name="SayfaPano" Grid.Row="2" Margin="22,6,22,0" Height="164" VerticalAlignment="Top">
+              <ScrollViewer VerticalScrollBarVisibility="Hidden" Height="130" Margin="-10,0" VerticalAlignment="Top" Focusable="False">
+                <StackPanel x:Name="PanoListesi"/>
+              </ScrollViewer>
+              <TextBlock x:Name="PanoNotu" VerticalAlignment="Bottom" Margin="0,0,0,5" Foreground="{DynamicResource Soluk}"/>
+              <Button x:Name="PanoTemizle" Style="{StaticResource Hap}" Height="28" Margin="0" Content="Temizle" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="PanoTemizleTikla"/>
+            </Grid>
+
+            <Grid x:Name="SayfaRaf" Grid.Row="2" Margin="22,6,22,0" Height="164" VerticalAlignment="Top">
+              <ScrollViewer VerticalScrollBarVisibility="Hidden" Height="126" VerticalAlignment="Top" Focusable="False">
+                <WrapPanel x:Name="RafListesi" Margin="0,0,-8,0"/>
+              </ScrollViewer>
+              <TextBlock x:Name="RafNotu" VerticalAlignment="Bottom" Margin="0,0,0,5" Foreground="{DynamicResource Soluk}"/>
+              <Button x:Name="RafTemizle" Style="{StaticResource Hap}" Height="28" Margin="0" Content="Boşalt" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="RafTemizleTikla"/>
+            </Grid>
+
+            <StackPanel x:Name="SayfaKlavye" Grid.Row="2" Margin="22,6,22,14">
+              <StackPanel x:Name="KlavyeBasit" Visibility="Collapsed">
+                <UniformGrid x:Name="KlavyeKademeleri" Rows="1" Margin="-4,0"/>
+                <Grid Height="30" Margin="0,10,0,0">
+                  <TextBlock x:Name="KlavyeBasitNotu" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}"/>
+                  <Button x:Name="KlavyeWindows" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Content="Işık ayarları" Click="KlavyeWindowsTikla"/>
+                </Grid>
+              </StackPanel>
+              <StackPanel x:Name="KlavyeAyrinti">
+              <Grid Height="32">
+                <StackPanel x:Name="KlavyeProfilleri" Orientation="Horizontal"/>
+                <Button x:Name="KlavyeAcKapa" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Click="KlavyeAcKapaTikla"/>
+              </Grid>
+              <StackPanel x:Name="KlavyeEtkileri" Orientation="Horizontal" Height="32" Margin="0,6,0,0"/>
+              <StackPanel x:Name="KlavyeBolgeleri" Orientation="Horizontal" Height="32" Margin="0,6,0,0"/>
+              <Grid Height="32" Margin="0,6,0,0">
+                <StackPanel x:Name="KlavyeRenk" Orientation="Horizontal" VerticalAlignment="Center"/>
+                <Button Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Content="Başka renk" Click="KlavyeBaskaRenk"/>
+              </Grid>
+              <Grid Height="24" Margin="0,6,0,0">
+                <TextBlock Text="Parlaklık" VerticalAlignment="Center"/>
+                <v:Cubuk x:Name="KlavyeParlaklik" Height="20" Margin="84,0,48,0" BirakincaBildir="True" AutomationProperties.Name="Klavye parlaklığı"/>
+                <TextBlock x:Name="KlavyeYuzde" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </Grid>
+              <Grid Height="30" Margin="0,6,0,0">
+                <Button Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Left" Content="Varsayılana dön" Click="KlavyeSifirla"/>
+                <TextBlock x:Name="KlavyeNotu" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}"/>
+                <Button x:Name="KlavyeMakro" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Content="Makro tuşları" ToolTip="Excalibur Control Center'ı açar" Click="KlavyeMakroTikla"/>
+              </Grid>
+              </StackPanel>
+            </StackPanel>
+
+            <Grid x:Name="SayfaYz" Grid.Row="2" Margin="22,6,22,0" Height="230" VerticalAlignment="Top">
+              <Border CornerRadius="17" Height="34" Background="#1FFFFFFF" VerticalAlignment="Top">
+                <Grid>
+                  <TextBlock x:Name="YzIpucu" Text="Ne sormak istersin?" Margin="16,0" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}" IsHitTestVisible="False"/>
+                  <TextBox x:Name="YzKutusu" Margin="12,0,36,0" MaxLength="4000" VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" SelectionBrush="{DynamicResource Vurgu}" FocusVisualStyle="{x:Null}"
+                           PreviewMouseLeftButtonDown="YaziBasladi" TextChanged="KutuDegisti" KeyDown="YzTus" AutomationProperties.Name="Yapay zekâya sor"/>
+                  <Button x:Name="YzGonder" Style="{StaticResource IkonDugme}" FontSize="14" HorizontalAlignment="Right" Content="&#xE724;" Click="YzGonderTikla" AutomationProperties.Name="Gönder"/>
+                </Grid>
+              </Border>
+              <Grid x:Name="YzBosSatiri" Height="32" Margin="0,44,0,0" VerticalAlignment="Top">
+                <TextBlock x:Name="YzNotu" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}" TextTrimming="CharacterEllipsis" Margin="0,0,220,0"/>
+                <StackPanel x:Name="YzSecim" Orientation="Horizontal" HorizontalAlignment="Right">
+                  <Button x:Name="YzKurDugme" Style="{StaticResource Hap}" Margin="0" Content="Anahtar ekle" Click="YzKurTikla"/>
+                </StackPanel>
+              </Grid>
+              <Grid x:Name="YzSohbetAlani" Margin="0,42,0,0">
+                <ScrollViewer x:Name="YzKaydir" VerticalScrollBarVisibility="Hidden" Margin="0,0,0,36" Focusable="False">
+                  <StackPanel x:Name="YzSohbeti"/>
+                </ScrollViewer>
+                <TextBlock x:Name="YzDurumYazisi" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{DynamicResource Soluk}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                  <Button x:Name="YzKopyala" Style="{StaticResource Hap}" Height="28" Content="Kopyala" Click="YzKopyalaTikla"/>
+                  <Button x:Name="YzYeni" Style="{StaticResource Hap}" Height="28" Margin="0" Click="YzYeniTikla"/>
+                </StackPanel>
+              </Grid>
+            </Grid>
+
+            <Grid x:Name="SayfaSistem" Grid.Row="2" Margin="22,4,22,0">
+              <Button x:Name="SistemGeri" Style="{StaticResource Hap}" Height="28" Margin="0" Padding="8,0,12,0" HorizontalAlignment="Left" VerticalAlignment="Top" Click="SistemGeriTikla" AutomationProperties.Name="Geri">
+                <StackPanel Orientation="Horizontal"><v:Simge Text="&#xE76B;" FontSize="11" Margin="0,0,5,0"/><TextBlock x:Name="SistemBaslik" FontWeight="SemiBold"/></StackPanel>
+              </Button>
+              <ScrollViewer x:Name="SistemKaydir" VerticalScrollBarVisibility="Hidden" Margin="0,36,0,6" Focusable="False" Visibility="Collapsed">
+                <StackPanel x:Name="SistemListesi"/>
+              </ScrollViewer>
+              <Grid x:Name="SistemGenel" VerticalAlignment="Top">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition/><ColumnDefinition Width="122"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="30"/><RowDefinition Height="30"/><RowDefinition x:Name="PilSatiri" Height="30"/><RowDefinition Height="38"/></Grid.RowDefinitions>
+                <Grid.Resources>
+                  <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="IsHitTestVisible" Value="False"/></Style>
+                  <Style TargetType="v:Cubuk"><Setter Property="Height" Value="18"/><Setter Property="Dolgu" Value="{DynamicResource Vurgu}"/><Setter Property="IsHitTestVisible" Value="False"/></Style>
+                  <Style TargetType="v:Simge"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="IsHitTestVisible" Value="False"/></Style>
+                </Grid.Resources>
+              <Button x:Name="IslemciSatir" Grid.Row="0" Grid.ColumnSpan="3" Tag="10" Margin="-8,1" ToolTip="Ayrıntılar" Click="AyrintiTikla" AutomationProperties.Name="İşlemci ayrıntıları"/>
+              <TextBlock x:Name="IslemciAd" Grid.Row="0" Text="İşlemci"/>
+              <v:Cubuk x:Name="IslemciCubuk" Grid.Row="0" Grid.Column="1"/>
+              <TextBlock x:Name="IslemciDeger" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Right" Margin="0,0,18,0"/>
+              <v:Simge x:Name="IslemciOk" Grid.Row="0" Grid.Column="2" Text="&#xE76C;" FontSize="10" HorizontalAlignment="Right" Opacity="0.5"/>
+              <Button x:Name="EkranKartiSatir" Grid.Row="1" Grid.ColumnSpan="3" Tag="10" Margin="-8,1" ToolTip="Ayrıntılar" Click="AyrintiTikla" AutomationProperties.Name="Ekran kartı ayrıntıları"/>
+              <TextBlock x:Name="EkranKartiAd" Grid.Row="1" Text="Ekran kartı"/>
+              <v:Cubuk x:Name="EkranKartiCubuk" Grid.Row="1" Grid.Column="1"/>
+              <TextBlock x:Name="EkranKartiDeger" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" Margin="0,0,18,0"/>
+              <v:Simge x:Name="EkranKartiOk" Grid.Row="1" Grid.Column="2" Text="&#xE76C;" FontSize="10" HorizontalAlignment="Right" Opacity="0.5"/>
+              <Button x:Name="BellekSatir" Grid.Row="2" Grid.ColumnSpan="3" Tag="10" Margin="-8,1" ToolTip="Ayrıntılar" Click="AyrintiTikla" AutomationProperties.Name="Bellek ayrıntıları"/>
+              <TextBlock x:Name="BellekAd" Grid.Row="2" Text="Bellek"/>
+              <v:Cubuk x:Name="BellekCubuk" Grid.Row="2" Grid.Column="1"/>
+              <TextBlock x:Name="BellekDeger" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" Margin="0,0,18,0"/>
+              <v:Simge x:Name="BellekOk" Grid.Row="2" Grid.Column="2" Text="&#xE76C;" FontSize="10" HorizontalAlignment="Right" Opacity="0.5"/>
+              <Button x:Name="PilSatir" Grid.Row="3" Grid.ColumnSpan="3" Tag="10" Margin="-8,1" ToolTip="Ayrıntılar" Click="AyrintiTikla" AutomationProperties.Name="Pil ayrıntıları"/>
+              <TextBlock x:Name="PilAd" Grid.Row="3" Text="Pil"/>
+              <v:Cubuk x:Name="PilCubuk" Grid.Row="3" Grid.Column="1"/>
+              <TextBlock x:Name="PilDeger" Grid.Row="3" Grid.Column="2" HorizontalAlignment="Right" Margin="0,0,18,0"/>
+              <v:Simge x:Name="PilOk" Grid.Row="3" Grid.Column="2" Text="&#xE76C;" FontSize="10" HorizontalAlignment="Right" Opacity="0.5"/>
+                <StackPanel x:Name="SistemBolumleri" Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Bottom" Height="28"/>
+                <Button x:Name="BakimDugme" Style="{StaticResource Hap}" Grid.Row="4" Grid.ColumnSpan="3" Height="28" Margin="0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="Bakım" Background="{DynamicResource Vurgu}" Click="BakimTikla"/>
+              </Grid>
+            </Grid>
+          </Grid>
+
+          <StackPanel x:Name="Noktalar" Width="5" Height="13" IsHitTestVisible="False">
+            <Ellipse x:Name="NoktaKamera" Width="5" Height="5" Fill="#30D158" Margin="0,0,0,3" Visibility="Collapsed"/>
+            <Ellipse x:Name="NoktaMikrofon" Width="5" Height="5" Fill="#FF9F0A" Visibility="Collapsed"/>
+          </StackPanel>
+        </Canvas>
+      </Border>
+    </Canvas>
+  </Grid>
+</Window>

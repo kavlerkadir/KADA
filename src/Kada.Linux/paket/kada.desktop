@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=KADA
+Comment=Dynamic Island for your desktop
+Comment[tr]=Masaüstün için Dynamic Island
+Exec=kada
+Icon=kada
+Terminal=false
+Categories=Utility;
+StartupWMClass=kada
+Actions=ayarlar;
+
+[Desktop Action ayarlar]
+Name=Settings
+Name[tr]=Ayarlar
+Exec=kada --ayarlar

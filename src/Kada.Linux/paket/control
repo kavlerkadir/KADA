@@ -1,0 +1,14 @@
+Package: kada
+Version: @SURUM@
+Architecture: @MIMARI@
+Maintainer: KADA contributors <noreply@github.com>
+Installed-Size: @BOY@
+Section: utils
+Priority: optional
+Depends: libc6 (>= 2.27), libgcc-s1, libstdc++6, libx11-6, libice6, libsm6, libfontconfig1, libssl3t64 | libssl3 | libssl1.1, libicu78 | libicu77 | libicu76 | libicu75 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67 | libicu66
+Recommends: pulseaudio-utils
+Suggests: playerctl
+Description: Dynamic Island for the Linux desktop
+ Hidden at the top of the screen until you point at it: quick settings, music,
+ open windows, clipboard, file shelf, system info and an AI tab that works with
+ your own Claude, ChatGPT or Gemini API key.
