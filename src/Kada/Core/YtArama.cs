@@ -2,7 +2,8 @@ using System.Text.Json;
 
 namespace Kada.Core;
 
-public sealed record SarkiSonucu(string Kimlik, string Baslik, string Ayrinti, string? Kapak);
+/// <param name="Baglam">Şarkının albümü; şarkı bitince uygulama oradan sürer.</param>
+public sealed record SarkiSonucu(string Kimlik, string Baslik, string Ayrinti, string? Kapak, string? Baglam = null);
 
 /// <summary>
 /// YouTube Music sitesinin kendi arama isteği. Belgelenmiş bir arayüz değildir; Google değiştirirse
@@ -21,8 +22,9 @@ public static class YtArama
     });
 
     public static bool KimlikGecerli(string? k) => k is { Length: 11 } && k.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+    /// <summary>Şarkının radyosuyla birlikte açılır. Yalnız şarkının adresinde sıra boş kalır ve hesabın "otomatik oynat" ayarı kapalıysa müzik durur.</summary>
     public static string CalmaAdresi(string kimlik) =>
-        KimlikGecerli(kimlik) ? "https://music.youtube.com/watch?v=" + kimlik : throw new ArgumentException("Geçersiz şarkı kimliği", nameof(kimlik));
+        KimlikGecerli(kimlik) ? $"https://music.youtube.com/watch?v={kimlik}&list=RDAMVM{kimlik}" : throw new ArgumentException("Geçersiz şarkı kimliği", nameof(kimlik));
 
     /// <summary>YouTube Music sitesindeki "Oturum aç" düğmesinin gittiği adres; girişten sonra siteye döner.</summary>
     public const string GirisAdresi = "https://accounts.google.com/ServiceLogin?ltmpl=music&service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F";

@@ -18,9 +18,9 @@ KADA's packages contain the components below. Texts that are not shown here are 
 | [Tmds.DBus.Protocol](https://github.com/tmds/Tmds.DBus) | MIT | © Tom Deseyn | Linux |
 | [Inter](https://github.com/rsms/inter) | SIL OFL 1.1 (`Inter-OFL.txt`) | © 2016 The Inter Project Authors | Linux |
 
-The Casper Excalibur commands follow the protocol notes of [nextcalibur-control-center](https://github.com/efebedelcigil/nextcalibur-control-center) (MIT, © 2026 Efe Bedelcigil).
+The Casper Excalibur commands follow the protocol notes of [nextcalibur-control-center](https://github.com/efebedelcigil/nextcalibur-control-center) (MIT, © 2026 Efe Bedelcigil). The commands of other brands follow the publicly documented interfaces in the Linux kernel, [tuxedo-drivers](https://github.com/tuxedocomputers/tuxedo-drivers), [msi-ec](https://github.com/BeardOverflow/msi-ec), [OmenMon](https://github.com/OmenMon/OmenMon) and [LenovoLegionToolkit](https://github.com/BartoszCichecki/LenovoLegionToolkit); no code from these projects is included.
 
-Claude, ChatGPT, Gemini, YouTube Music, Spotify, Apple Music, Deezer, SoundCloud, TIDAL, Windows, ASUS, Dynamic Island and Excalibur are trademarks of their owners. KADA is not affiliated with or endorsed by any of them.
+Claude, ChatGPT, Gemini, YouTube Music, Spotify, Apple Music, Deezer, SoundCloud, TIDAL, Windows, ASUS, Lenovo, HP, Acer, MSI, Dell, Dynamic Island and Excalibur are trademarks of their owners. KADA is not affiliated with or endorsed by any of them.
 
 ## MIT licence text
 

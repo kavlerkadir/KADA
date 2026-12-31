@@ -33,6 +33,8 @@ public sealed unsafe partial class X11Servisi
     [LibraryImport(X)] private static partial int XSync(nint d, int at);
     [LibraryImport(X)] private static partial nint XSetErrorHandler(delegate* unmanaged<nint, byte*, int> f);
 
+    [LibraryImport(X)] private static partial int XQueryPointer(nint d, nint w, out nint kok, out nint alt, out int kokX, out int kokY, out int x, out int y, out uint maske);
+
     static int _hata;
     static nint _oncekiIsleyici;
     /// <summary>Alınamayan tuşun hatası sayılır; öbür hatalar Avalonia'nın işleyicisine gider.</summary>
@@ -184,6 +186,13 @@ public sealed unsafe partial class X11Servisi
     {
         if (!Var) return null;
         lock (_kilit) return Pencere(_d, _kok, Atom("_NET_ACTIVE_WINDOW")) is not 0 and var w && Sinif(w) is { Length: > 0 } s ? s : null;
+    }
+
+    /// <summary>İmlecin ekrandaki yeri; Wayland gerçek yeri vermediği için orada null.</summary>
+    public (int X, int Y)? Imlec()
+    {
+        if (!Var || Wayland) return null;
+        lock (_kilit) return XQueryPointer(_d, _kok, out _, out _, out var x, out var y, out _, out _, out _) != 0 ? (x, y) : null;
     }
 
     public bool TamEkran()

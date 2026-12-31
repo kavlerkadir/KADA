@@ -16,7 +16,7 @@ public sealed record Uyari(string Ikon, string Yazi, string Sag, double Saniye, 
 
 public partial class AdaPenceresi : Window
 {
-    const double SahneEn = 560, SahneBoy = 372, AcikEn = 480;
+    const double SahneEn = 560, SahneBoy = 388, AcikEn = 480;
     static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
     static readonly Color Yesil = Color.FromRgb(48, 209, 88), Kirmizi = Color.FromRgb(255, 69, 58), Mavi = Color.FromRgb(10, 132, 255);
 
@@ -65,6 +65,8 @@ public partial class AdaPenceresi : Window
         KonumCubuk.Secildi += o => _ = _medya.Git(o);
         SesCubuk.Secildi += _ses.Ayarla;
         MuzikSesCubuk.Secildi += SarkiSesiSuruklendi;
+        _yazmaBekle.Tick += (_, _) => { _yazmaBekle.Stop(); _ = AraAsync(); };
+        SiraKur();
         _medya.Degisti += MuzikDegisti;
         _ses.Degisti += SesDegisti;
         MouseEnter += (_, _) => { _dosyaSurukleniyor = false; _kapama.Stop(); if (!_acik && _u.Ayarlar.UzerineGelinceAc) _acma.Start(); };
@@ -255,14 +257,14 @@ public partial class AdaPenceresi : Window
 
     double AcikBoy => (SeciciVar ? 34 : 0) + _sekme switch
     {
-        Sekme.Muzik => Sonuclar.Children.Count > 0 ? 100 + Sonuclar.Children.Count * 44 : AramaNotu.Text.Length > 0 ? 142 : _medya.Parca is null ? 142 : 250,
+        Sekme.Muzik => Sonuclar.Children.Count > 0 ? Math.Max(_siraAcik ? 284 : 0, 100 + Sonuclar.Children.Cast<FrameworkElement>().Sum(c => c.Height + (c is TextBlock ? c.Margin.Top : 0))) : AramaNotu.Text.Length > 0 ? 142 : _medya.Parca is null ? 142 : SiraDugme.Visibility == Visibility.Visible ? 284 : 250,
         Sekme.Mod => EsitleSatiri.Visibility == Visibility.Visible ? 224 : 188,
         Sekme.YapayZeka => YzSohbeti.Children.Count > 0 ? 296 : 142,
         Sekme.Sik => 236,
         Sekme.Sistem => _bolum == SistemBolumu.Genel ? PilSatiri.Height.Value > 0 ? 224 : 194 : Math.Min(352, 100 + Math.Max(3, SistemListesi.Children.Count) * 26),
         Sekme.Pano or Sekme.Raf => 230,
         Sekme.Kontrol => KontrolBoy,
-        Sekme.Klavye when KlavyeBasit.Visibility == Visibility.Visible => KlavyeKademeleri.Children.Count > 0 ? 180 : 142,
+        Sekme.Klavye when KlavyeBasit.Visibility == Visibility.Visible => IsikBoy,
         Sekme.Klavye => KlavyeBolgeleri.Visibility == Visibility.Visible ? 286 : 248,
         _ => 188
     };
@@ -394,8 +396,10 @@ public partial class AdaPenceresi : Window
         if (izinli && _medya.Caliyor) { _muzikBekle.Stop(); _muzikGorunur = true; }
         else if (!izinli) { _muzikBekle.Stop(); _muzikGorunur = false; }
         else if (_muzikGorunur && !_muzikBekle.IsEnabled) _muzikBekle.Start(); // Duraklatınca 20 sn daha kalır.
+        if (!_bekleyenler.Bos) SirayaBak();
         MuzikYaz();
         Yenile();
+        if (ParcaKimligi != _siraParcasi) SirayiYenile();
     }
 
     void MuzikYaz()
@@ -406,6 +410,7 @@ public partial class AdaPenceresi : Window
         MuzikYok.Visibility = p is null && !aramada ? Visibility.Visible : Visibility.Collapsed;
         MuzikSes.Visibility = aramada || p is null ? Visibility.Collapsed : Visibility.Visible;
         MuzikSes.Margin = new(0, 158, 0, 0);
+        SiraSatiriYaz(aramada);
         RenkUygula();
         if (p is null) return;
         MuzikKisa.Text = MuzikBaslik.Text = p.Baslik;
@@ -414,7 +419,7 @@ public partial class AdaPenceresi : Window
             KapakKucuk.Background = KapakBuyuk.Background = p.Kapak is null ? null : new ImageBrush(p.Kapak) { Stretch = Stretch.UniformToFill };
         DugmeOynat.Content = _medya.Caliyor ? "\uE769" : "\uE768";
         DugmeOnceki.IsEnabled = _medya.OncekiVar;
-        DugmeSonraki.IsEnabled = _medya.SonrakiVar;
+        DugmeSonraki.IsEnabled = _medya.SonrakiVar || !_bekleyenler.Bos;
         DalgaKucuk.Opacity = DalgaBuyuk.Opacity = _medya.Caliyor ? 1 : 0.4;
         KonumYaz();
     }
@@ -443,7 +448,7 @@ public partial class AdaPenceresi : Window
     }
 
     void OynatTikla(object s, RoutedEventArgs e) => _ = _medya.OynatDuraklat();
-    void SonrakiTikla(object s, RoutedEventArgs e) => _ = _medya.Sonraki();
+    void SonrakiTikla(object s, RoutedEventArgs e) => _ = SiradakineGecAsync();
     void OncekiTikla(object s, RoutedEventArgs e) => _ = _medya.Onceki();
 
     // ---- Uyarılar ----
@@ -527,12 +532,17 @@ public partial class AdaPenceresi : Window
     public async Task GucHazirlaAsync()
     {
         await _u.Guc.HazirlaAsync();
-        _modVar = _u.Guc.Var;
         if (_u.Guc.Genel) (ModOfisAd.Text, ModOfisSimge.Text, ModOyunAd.Text, ModOyunSimge.Text) = ("Tasarruf", "\uE83E", "Dengeli", "\uE9E9");
         EsitleYaz();
-        if (_u.Guc.Isik) { KlavyeHazirla(_u.Guc.Klavye); _klavyeVar = true; }
-        else _klavyeVar = await KlavyeBasitHazirlaAsync();
+        if (_u.Guc.Isik) KlavyeHazirla(_u.Guc.Klavye); else await IsikHazirlaAsync();
+        _hazir = true;
         _yazilanAna = null; // Sayfa seçici yeni sayfalarla yeniden kurulur.
+        if (_acik) Yenile();
+        if (!_u.Guc.Genel) return;
+        await _u.Guc.MarkaHazirlaAsync(); // Yardımcının yanıtı birkaç saniye sürebilir.
+        EsitleYaz();
+        IsikKur();
+        await IsikGeriYukleAsync();
         if (_acik) Yenile();
     }
 
@@ -544,7 +554,7 @@ public partial class AdaPenceresi : Window
         {
             var mod = await _u.Guc.OkuAsync();
             var isi = await _u.Guc.IsiAsync();
-            ModYaz(mod, isi is { } i ? IsiYazisi(i) : _u.Guc.Donanim ? ModBilgi.Text : _u.Guc.Asus.Mod ? "Windows güç modu ve fan profili" : _u.Guc.Genel ? "Windows güç modu" : "Sıcaklık bu bilgisayarda okunamıyor");
+            ModYaz(mod, isi is { } i ? IsiYazisi(i) : _u.Guc.Donanim ? ModBilgi.Text : FanModuVar ? "Windows güç modu ve fan profili" : _u.Guc.Genel ? "Windows güç modu" : "Sıcaklık bu bilgisayarda okunamıyor");
         }
         finally { _modMesgul = false; }
     }
@@ -575,7 +585,7 @@ public partial class AdaPenceresi : Window
             var onceki = _mod;
             ModYaz(hedef, "Değiştiriliyor…");
             // Yardımcı kuruluysa değişiklik onun üstünden gider; böylece Excalibur'un ekranı da aynı modu gösterir.
-            var sonuc = await ExcaliburKoprusu.AyarlaAsync(hedef) ? GucSonuc.Tamam : await _u.Guc.AyarlaAsync(hedef);
+            var sonuc = !_u.Guc.Genel && await ExcaliburKoprusu.AyarlaAsync(hedef) ? GucSonuc.Tamam : await _u.Guc.AyarlaAsync(hedef);
             ModYaz(sonuc == GucSonuc.Basarisiz ? onceki : hedef, sonuc switch
             {
                 GucSonuc.Tamam => "Mod değişti",
@@ -588,19 +598,36 @@ public partial class AdaPenceresi : Window
         finally { _modMesgul = false; }
     }
 
-    void EsitleYaz() => EsitleSatiri.Visibility = ExcaliburKoprusu.ControlCenterVar && !ExcaliburKoprusu.Kurulu ? Visibility.Visible : Visibility.Collapsed;
+    bool FanModuVar => _u.Guc.Asus.Mod || _u.Guc.Marka is { Mod: true };
+
+    void EsitleYaz()
+    {
+        var excalibur = ExcaliburKoprusu.ControlCenterVar && !_u.Guc.Genel;
+        EsitleYazisi.Text = excalibur ? "Excalibur ekranı da değişsin (bir kez izin ister)" : "Fan profili de değişsin (bir kez izin ister)";
+        EsitleSatiri.Visibility = excalibur ? ExcaliburKoprusu.Kurulu ? Visibility.Collapsed : Visibility.Visible : _u.Guc.FanIzni ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     async void EsitleTikla(object s, RoutedEventArgs e)
     {
         var mod = _mod;
         Kapat(); // Windows'un izin penceresinin önünde durmasın.
-        var oldu = await ExcaliburKoprusu.KurAsync();
+        var oldu = await MarkaKoprusu.KurAsync();
+        if (oldu && _u.Guc.Genel)
+        {
+            await _u.Guc.MarkaHazirlaAsync();
+            IsikKur();
+            EsitleYaz();
+            var (fan, isik) = (_u.Guc.Marka is { Mod: true }, _u.Guc.Marka is { EnParlak: > 0 });
+            Bildir(fan || isik ? new("\uE73E", fan && isik ? "Fan profili ve klavye ışığı hazır" : fan ? "Fan profili hazır" : "Klavye ışığı hazır", "", 3, Yesil)
+                : new("\uE783", "Bu model tanınmadı, donanıma dokunulmadı", "", 4, Kirmizi));
+            return;
+        }
         if (oldu && mod is { } m) await ExcaliburKoprusu.AyarlaAsync(m);
         EsitleYaz();
         Bildir(oldu ? new("\uE73E", "Excalibur ile eşitlendi", "", 3, Yesil) : new("\uE783", "İzin verilmedi", "", 3, Kirmizi));
     }
 
-    protected override void OnClosed(EventArgs e) { base.OnClosed(e); _u.Sohbet.Durdur(); _sistem.Dispose(); Microsoft.Win32.SystemEvents.UserPreferenceChanged -= TercihDegisti; _cam?.Dispose(); _cam = null; _cikinti?.Close(); }
+    protected override void OnClosed(EventArgs e) { base.OnClosed(e); _u.Sohbet.Durdur(); _sistem.Dispose(); Microsoft.Win32.SystemEvents.UserPreferenceChanged -= TercihDegisti; Microsoft.Win32.SystemEvents.PowerModeChanged -= UykudanDondu; _cam?.Dispose(); _cam = null; _cikinti?.Close(); }
 
     // ---- Önizleme ----
 
@@ -609,7 +636,7 @@ public partial class AdaPenceresi : Window
     {
         _onizleme = true;
         CamUygula();
-        _modVar = _klavyeVar = true;
+        _hazir = true;
         IgneYaz();
         Directory.CreateDirectory(klasor);
         void Cek(string ad)
@@ -642,7 +669,9 @@ public partial class AdaPenceresi : Window
         _sekme = Sekme.Mod; ModYaz(GucModu.Oyun, IsiYazisi(new(68, 59, 3420, 3180))); Cek("7b-acik-mod");
         _sekme = Sekme.Muzik;
         SonucYaz([new("aaaaaaaaaaa", "Örnek şarkı", "Örnek sanatçı • Albüm • 3:54", null), new("bbbbbbbbbbb", "Çok uzun adı olan ve satıra sığmayan bir örnek şarkı daha", "Başka sanatçı • Çok uzun bir albüm adı daha • 4:38", null), new("ccccccccccc", "Üçüncü şarkı", "Sanatçı • 3:56", null), new("ddddddddddd", "Dördüncü şarkı", "Sanatçı • 3:40", null)]);
-        AramaKutusu.Text = "örnek"; Cek("7d-arama-sonuc"); SonucYaz([]);
+        AramaKutusu.Text = "örnek"; Cek("7d-arama-sonuc"); SonucYaz([]); AramaKutusu.Clear();
+        _siradakiler = [.. Enumerable.Range(1, 5).Select(i => new SiraSatir(new("aaaaaaaaaaa", $"Sıradaki örnek şarkı {i}", "Örnek sanatçı • 3:54", null), () => Task.CompletedTask, () => Task.CompletedTask))];
+        MuzikYaz(); Cek("7d-sira-satiri"); _siraAcik = true; SirayiYaz(); MuzikYaz(); Cek("7d-sira"); SirayiKapat(); MuzikYaz();
         _pencereler = [.. Enumerable.Range(1, 10).Select(i => new AcikPencere(i, $"{(char)(64 + i)} uygulaması", null))];
         PencereleriYaz(); _sekme = Sekme.Uygulama; Cek("7e-uygulamalar");
         SikYaz([.. Enumerable.Range(1, 12).Select(i => new SikUygulama(i % 3 == 0 ? "Uzun adlı bir uygulama" : $"{(char)(64 + i)} uygulaması", "k" + i, "", null))]); _sekme = Sekme.Sik; Cek("7e-sik");
@@ -657,6 +686,7 @@ public partial class AdaPenceresi : Window
         _u.Ayarlar.Raf = [.. Enumerable.Range(1, 7).Select(i => $@"C:\Belgeler\uzun adlı ödev dosyası {i}.pdf")]; RafYaz(); Cek("7i-raf");
         KlavyeHazirla(new(50)); _sekme = Sekme.Klavye; Cek("7l-klavye");
         KlavyeHazirla(new(61)); Cek("7m-klavye-tek");
+        IsikKur(); Cek("7n-klavye-yok"); _onizlemeIsik = true; IsikKur(); Cek("7n-klavye-ite"); _onizlemeIsik = false;
         _mikrofonSessiz = false; MikrofonYaz();
         _durum = new(true, "Ev internetim 5G", true, 0.7, false); _sekme = Sekme.Kontrol; KontrolYaz(); Cek("5-kontrol");
         _durum = _durum with { Bluetooth = false, EtkinNokta = true }; _mikrofonSessiz = true; _mikrofonKullanan = ["Discord"]; _kameraKullanan = ["Zoom"]; MikrofonYaz(); _diger = true; KontrolYaz(); Cek("5-kontrol-diger");

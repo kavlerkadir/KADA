@@ -29,7 +29,7 @@ public sealed partial class AdaPenceresi
     public Task SarkiIsiYapAsync(SarkiIsi i) => i switch
     {
         SarkiIsi.Durdur => _u.Medya.OynatAsync(),
-        SarkiIsi.Sonraki => _u.Medya.SonrakiAsync(),
+        SarkiIsi.Sonraki => SiradakineGecAsync(),
         SarkiIsi.Onceki => _u.Medya.OncekiAsync(),
         _ => SarkiSesiAyarlaAsync(s => SarkiKisayollari.YeniSes(i, s, _u.Ayarlar.SarkiAdimi, _u.Ayarlar.SarkiSeviyeleri) ?? s)
     };
@@ -123,12 +123,19 @@ public sealed partial class AdaPenceresi
     async Task SarkiAcAsync(MuzikBilgisi m, SarkiSonucu s)
     {
         if (m.SarkiSayfasi(s.Kimlik) is not { } a) return;
-        if (m.Kimlik != MuzikUygulamasi.Spotify) { Kapat(); UygulamadaAc(a.Uygulama, a.Web); return; }
+        _aramaIptal?.Cancel(); _yazmaBekle.Stop(); _siraAcik = false;
+        if (m.Kimlik != MuzikUygulamasi.Spotify)
+        {
+            AramayiBitir(); Kapat();
+            await Task.WhenAny(_u.Medya.DuraklatAsync(), Task.Delay(800)); // Eski sekme yenisinin altında çalmaya devam etmesin.
+            UygulamadaAc(a.Uygulama, a.Web);
+            return;
+        }
         _sonuclar.Children.Clear(); AramaNotu($"Açılıyor: {s.Baslik}");
         try
         {
             using var sure = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            await _u.Spotify.CalAsync(s.Kimlik, () => UygulamadaAc("spotify:", m.Site), sure.Token);
+            await _u.Spotify.CalAsync(s, () => UygulamadaAc("spotify:", m.Site), sure.Token);
             _arama.Text = ""; AramaNotu("");
         }
         catch (Exception e) when (e is SpotifyHatasi or OperationCanceledException or System.Text.Json.JsonException)
@@ -149,14 +156,17 @@ public sealed partial class AdaPenceresi
     {
         _klavyeIsigi.Children.Clear();
         var en = DonanimServisi.KlavyeEnParlak;
-        _klavyeIsigi.IsVisible = en > 0 && DonanimServisi.KlavyeKademe is not null;
-        if (!_klavyeIsigi.IsVisible) return;
+        _klavyeIsigi.Children.Add(Kur.Yazi("Klavye ışığı", renk: Renkler.Soluk));
+        if (en <= 0 || DonanimServisi.KlavyeKademe is not { } simdi)
+        {
+            _klavyeIsigi.Children.Add(Kur.Yazi("Linux çekirdeği bu klavyede ayarlanabilen bir ışık görmüyor.", 12));
+            _klavyeIsigi.Children.Add(Kur.Yazi("Işığı varsa Fn ile üstünde klavye ya da ışık simgesi olan tuşa bas.", 12, renk: Renkler.Soluk));
+            return;
+        }
         // Az kademeli klavyede düğmeler, çok kademelide yüzde adımları.
         int[] kademeler = en <= 4 ? [.. Enumerable.Range(0, en + 1)] : [0, en / 4, en / 2, en * 3 / 4, en];
-        var simdi = DonanimServisi.KlavyeKademe!.Value;
         var secili = kademeler.MinBy(k => Math.Abs(k - simdi));
         string Ad(int k) => k == 0 ? "Kapalı" : en == 1 ? "Açık" : $"%{Math.Round(100.0 * k / en):0}";
-        _klavyeIsigi.Children.Add(Kur.Yazi("Klavye ışığı", renk: Renkler.Soluk));
         _klavyeIsigi.Children.Add(Kur.Esit([.. kademeler.Select(k => new Dugme(Kur.Yazi(Ad(k)).Yer(Avalonia.Layout.HorizontalAlignment.Center), async () =>
         {
             if (await DonanimServisi.KlavyeYazAsync(k)) KlavyeIsigiYaz(); else _modNotu.Text = "Klavye ışığı değiştirilemedi";

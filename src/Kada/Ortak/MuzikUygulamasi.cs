@@ -15,20 +15,29 @@ public sealed record MuzikBilgisi(MuzikUygulamasi Kimlik, string Ad, string Yerd
 {
     public static readonly MuzikBilgisi[] Hepsi =
     [
-        new(MuzikUygulamasi.YouTubeMusic, "YouTube Music", "YouTube Music'te", "YouTube Music'i aç", "https://music.youtube.com/", null, null, "Sonuçlar KADA'da çıkar, seçtiğin şarkı hemen çalar."),
-        new(MuzikUygulamasi.Spotify, "Spotify", "Spotify'da", "Spotify'ı aç", "https://open.spotify.com/", "spotify", "spotify", "Bağlantı kurmadan da çalışır: arama Spotify'ın kendi arama sayfasında açılır."),
-        new(MuzikUygulamasi.AppleMusic, "Apple Music", "Apple Music'te", "Apple Music'i aç", "https://music.apple.com/", "AppleMusic", null, "Sonuçlar KADA'da çıkar. Seçtiğin şarkı Apple Music sayfasında açılır, oynat'a sen basarsın; Apple dışarıdan başlatmaya izin vermiyor."),
-        new(MuzikUygulamasi.Deezer, "Deezer", "Deezer'da", "Deezer'ı aç", "https://www.deezer.com/", "deezer", "deezer", "Sonuçlar KADA'da çıkar. Seçtiğin şarkı Deezer'da açılır; kendiliğinden başlamazsa oynat'a bas."),
-        new(MuzikUygulamasi.SoundCloud, "SoundCloud", "SoundCloud'da", "SoundCloud'u aç", "https://soundcloud.com/", null, null, "SoundCloud KADA'nın içinde aramaya izin vermiyor. Arama SoundCloud'un kendi sayfasında açılır."),
-        new(MuzikUygulamasi.Tidal, "TIDAL", "TIDAL'da", "TIDAL'ı aç", "https://tidal.com/", "tidal", "tidal", "TIDAL KADA'nın içinde aramaya izin vermiyor. Arama TIDAL'ın kendi sayfasında açılır."),
+        new(MuzikUygulamasi.YouTubeMusic, "YouTube Music", "YouTube Music'te", "YouTube Music'i aç", "https://music.youtube.com/", null, null, "Yazarken sonuçlar çıkar, seçtiğin hemen çalar. Sıraya ekleyebilirsin; sıra bitince benzer şarkılar sürer."),
+        new(MuzikUygulamasi.Spotify, "Spotify", "Spotify'da", "Spotify'ı aç", "https://open.spotify.com/", "spotify", "spotify", "Yazarken öneriler çıkar, seçtiğin Spotify'ın aramasında açılır. Buradan çalmak ve sıraya eklemek için aşağıdan bağlan (Premium gerekir)."),
+        new(MuzikUygulamasi.AppleMusic, "Apple Music", "Apple Music'te", "Apple Music'i aç", "https://music.apple.com/", "AppleMusic", null, "Yazarken sonuçlar çıkar, seçtiğin Apple Music sayfasında açılır. Sıradaki şarkı da öyle açılır; Apple dışarıdan başlatmaya izin vermediği için oynat'a sen basarsın."),
+        new(MuzikUygulamasi.Deezer, "Deezer", "Deezer'da", "Deezer'ı aç", "https://www.deezer.com/", "deezer", "deezer", "Yazarken sonuçlar çıkar, seçtiğin Deezer'da açılır. Sırayı KADA tutar, şarkı bitince sonrakini açar; kendiliğinden başlamazsa oynat'a bas."),
+        new(MuzikUygulamasi.SoundCloud, "SoundCloud", "SoundCloud'da", "SoundCloud'u aç", "https://soundcloud.com/", null, null, "Yazarken öneriler çıkar, seçtiğin SoundCloud'un aramasında açılır. SoundCloud dışarıdan çalmaya ve sıraya eklemeye izin vermiyor."),
+        new(MuzikUygulamasi.Tidal, "TIDAL", "TIDAL'da", "TIDAL'ı aç", "https://tidal.com/", "tidal", "tidal", "Yazarken öneriler çıkar, seçtiğin TIDAL'ın aramasında açılır. TIDAL dışarıdan çalmaya ve sıraya eklemeye izin vermiyor."),
         new(MuzikUygulamasi.Diger, "Diğer", "", "", "", null, null, "Çalan şarkıyı gösterme, durdurma ve ses kısayolları her uygulamada çalışır. Yalnızca şarkı arama kapalı kalır."),
     ];
 
     public static MuzikBilgisi Al(MuzikUygulamasi m) => Hepsi[(int)m];
     public static MuzikBilgisi? Coz(string? ad) => Enum.TryParse<MuzikUygulamasi>(ad, out var m) && Enum.IsDefined(m) ? Al(m) : null;
 
-    /// <summary>Sonuçlar KADA'nın içinde gösterilebiliyor. Spotify'da bunun için kullanıcının bağlantı kurması gerekir.</summary>
+    /// <summary>
+    /// Sonuçlar uygulamanın kendisinden gelir; seçilen şarkı doğrudan açılır ve sıraya eklenebilir. Spotify'da bunun için kullanıcının bağlantı kurması gerekir.
+    /// Diğerlerinde öneriler Deezer'ın açık aramasından gelir ve seçilen, uygulamanın kendi aramasında açılır.
+    /// </summary>
     public bool IcerideArar(bool spotifyBagli) => Kimlik is MuzikUygulamasi.YouTubeMusic or MuzikUygulamasi.AppleMusic or MuzikUygulamasi.Deezer || Kimlik == MuzikUygulamasi.Spotify && spotifyBagli;
+
+    /// <summary>Yazma bitmeden arama yapılmasın diye beklenen süre. Apple'ın açık araması dakikada yaklaşık 20 istek kabul eder.</summary>
+    public TimeSpan YazmaBeklemesi => TimeSpan.FromMilliseconds(Kimlik == MuzikUygulamasi.AppleMusic ? 700 : 300);
+
+    /// <summary>Öneriyi uygulamanın aramasında bulduracak yazı: şarkı ve sanatçı.</summary>
+    public static string AramaYazisi(SarkiSonucu s) => $"{s.Baslik} {s.Ayrinti.Split(" • ")[0]}".Trim();
 
     /// <summary>Uygulamanın kendi arama sayfası; ilk adres uygulama kuruluysa denenir.</summary>
     public (string? Uygulama, string Web) AramaSayfasi(string sorgu)

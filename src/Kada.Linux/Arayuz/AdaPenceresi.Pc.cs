@@ -20,7 +20,7 @@ public sealed partial class AdaPenceresi
 
     Control PcSayfasi()
     {
-        var s = Secici("Durum", DonanimServisi.KlavyeEnParlak > 0 ? "Mod ve klavye" : "Güç modu", v => { _modSecili = v; _bolum = null; PcAcildi(); }, out _pcSecici);
+        var s = Secici("Durum", "Mod ve klavye ışığı", v => { _modSecili = v; _bolum = null; PcAcildi(); }, out _pcSecici);
         void Satir(SistemBolumu b, string ad)
         {
             var (c, d) = (new Cubuk { Salt = true, Kalinlik = 5, Dolgu = Renkler.Vurgu }, Kur.Yazi("–"));

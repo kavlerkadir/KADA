@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Management;
 using System.Runtime.InteropServices;
 using Kada.Core;
@@ -7,8 +8,8 @@ namespace Kada.Services;
 public enum GucSonuc { Tamam, YalnizWindows, Basarisiz }
 
 /// <summary>
-/// Excalibur Control Center'daki üç modu değiştirir: üreticinin Windows güç planı ve anakartın fan/ısı profili.
-/// Yalnızca üreticinin kullandığı üç değer yazılır; tanınmayan makinede donanıma hiçbir şey yazılmaz.
+/// Bilgisayarın modunu değiştirir. Windows'un güç modu her bilgisayarda değişir; tanınan markalarda buna üreticinin fan profili de eklenir.
+/// Tanınmayan makinede donanıma hiçbir şey yazılmaz.
 /// </summary>
 public sealed class GucServisi
 {
@@ -21,12 +22,20 @@ public sealed class GucServisi
 
     readonly Lock _kilit = new();
     bool _planVar, _genel;
-    // Windows 10 1709 ve sonrasının güç modu kaydırıcısı.
+    // Windows 10 1709 ve sonrasının güç modu. Yalnızca "Dengeli" plan seçiliyken etkilidir.
     static readonly Dictionary<GucModu, Guid> Genel_ = new()
     {
         [GucModu.Performans] = new("ded574b5-45a0-4f42-8737-46345c09c238"),
         [GucModu.Oyun] = Guid.Empty,
         [GucModu.Ofis] = new("961cc777-2547-4f9d-8174-7d86181b8a7a"),
+    };
+    // Windows'un eski güç planları.
+    static readonly Guid Dengeli = new("381b4222-f694-41f0-9685-ff5bb260df2e"), EnYuksek = new("e9a42b02-d5df-448d-aa00-03f14749eb61");
+    static readonly Dictionary<GucModu, Guid> Klasik = new()
+    {
+        [GucModu.Performans] = new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"),
+        [GucModu.Oyun] = Dengeli,
+        [GucModu.Ofis] = new("a1841308-3541-4fab-bc81-f71556f20b4a"),
     };
 
     /// <summary>Mod ve sıcaklık komutları bu makinede doğrulandı.</summary>
@@ -34,23 +43,43 @@ public sealed class GucServisi
     /// <summary>Klavye ışığı komutu bütün Excalibur modellerinde aynıdır; arayüzün yanıt vermesi yeter.</summary>
     public bool Isik { get; private set; }
     public KlavyeModeli Klavye { get; private set; }
-    public bool Var => Donanim || _planVar || _genel;
     /// <summary>Excalibur olmayan bilgisayar: üç düğme Windows'un güç modunu (tasarruf, dengeli, performans) değiştirir.</summary>
     public bool Genel => _genel;
 
     public AsusServisi Asus { get; } = new();
+    public IteServisi Ite { get; } = new();
+    /// <summary>Yönetici izinli yardımcının tanıdığı donanım; yardımcı kurulmadıysa null.</summary>
+    public MarkaDurumu? Marka { get; private set; }
+    /// <summary>Üreticinin arayüzü var ama kullanmak için bir kez izin gerekiyor.</summary>
+    public bool IzinGerek { get; private set; }
+    public bool FanIzni { get; private set; }
+
+    /// <summary>Yalnızca Excalibur olmayan bilgisayarda çağrılır. Yardımcı kuruluysa donanıma sorar.</summary>
+    public async Task MarkaHazirlaAsync()
+    {
+        if (!_genel || Asus.Mod) return;
+        // Işığı zaten doğrudan yöneten gövdede, fan modu bilinmiyorsa izin istemenin kazancı yoktur.
+        var adaylar = await Task.Run(() => MarkaTanimi.Adaylar().Where(t => t.Olabilir() && !(Ite.Var && (t.Tur == MarkaTuru.Clevo || t.Tur == MarkaTuru.Uniwill && !UniwillPaketi.ModVar(Bilgisayar.Kart)))).ToList());
+        if (adaylar.Count == 0) return;
+        Marka = await MarkaKoprusu.IsteAsync();
+        IzinGerek = !MarkaKoprusu.Yeni;
+        FanIzni = IzinGerek && adaylar.Any(t => t.Tur != MarkaTuru.Clevo); // Clevo'da yalnızca ışık var.
+        Gunluk.Yaz($"Üretici arayüzü: izin gerek={IzinGerek}, {Marka?.ToString() ?? "yanıt yok"}");
+    }
+
+    public async Task<bool> MarkaIsikAsync(int kademe, Renk renk)
+    {
+        if (await MarkaKoprusu.IsteAsync(kademe: kademe, renk: renk) is not { } d) return false;
+        Marka = d;
+        return d.Oldu;
+    }
 
     public Task HazirlaAsync() => Task.Run(() =>
     {
+        Gunluk.Yaz($"Bilgisayar: {Bilgisayar.Ozet}");
         _planVar = Planlar.Values.All(PlanKurulu);
         // Aynı WMI sınıfı başka markalarda farklı anlama gelebilir; Excalibur olmayan bilgisayarda hiç denenmez.
-        if (!Excalibur())
-        {
-            if (!_planVar) _genel = GenelOku() is not null;
-            Asus.Hazirla();
-            Gunluk.Yaz($"Güç modu: Windows={_genel}, planlar={_planVar}");
-            return;
-        }
+        if (!Excalibur()) { GenelHazirla(); return; }
         try
         {
             var bios = Gonder(ExcaliburPaketi.BiosOku());
@@ -64,7 +93,16 @@ public sealed class GucServisi
             Gunluk.Yaz($"Excalibur arayüzü yok ya da izin yok: {e.GetType().Name} {e.Message}");
         }
         Gunluk.Yaz($"Güç modu: donanım={Donanim}, klavye ışığı={Isik}, planlar={_planVar}, model={Klavye.No}");
+        if (!Donanim && !_planVar) GenelHazirla(); // Excalibur olmayan Casper'lar (Nirvana gibi)
     });
+
+    void GenelHazirla()
+    {
+        _genel = true;
+        try { Asus.Hazirla(); Ite.Hazirla(); }
+        catch (Exception e) when (e is Win32Exception or DllNotFoundException or EntryPointNotFoundException) { Gunluk.Yaz("Donanım tanıma", e); }
+        Gunluk.Yaz($"Güç modu: Windows, şu an {GenelOku()}, plan {Plan()}, güç modu ayarı {Katman()?.ToString() ?? "yok"}");
+    }
 
     public Task<GucModu?> OkuAsync() => Task.Run(() =>
     {
@@ -83,13 +121,25 @@ public sealed class GucServisi
         catch (Exception e) when (e is ManagementException or COMException or InvalidOperationException) { Gunluk.Yaz("Isı okuma", e); return null; }
     }
 
-    public Task<GucSonuc> AyarlaAsync(GucModu m) => Task.Run(() =>
+    /// <summary>Windows'un modu ile, varsa, üreticinin fan profili birlikte değişir.</summary>
+    public async Task<GucSonuc> AyarlaAsync(GucModu m)
     {
-        if (_genel)
+        var windows = await WindowsAyarlaAsync(m);
+        if (!_genel) return windows;
+        bool? fan = null;
+        if (Asus.Mod) fan = await Task.Run(() => Asus.ModYaz(m));
+        else if (Marka is { Mod: true })
         {
-            if (PowerSetActiveOverlayScheme(Genel_[m]) != 0 || GenelOku() != m) return GucSonuc.Basarisiz;
-            return Asus.Mod && !Asus.ModYaz(m) ? GucSonuc.YalnizWindows : GucSonuc.Tamam;
+            var d = await MarkaKoprusu.IsteAsync(mod: m);
+            if (d is not null) Marka = d;
+            fan = d is { Oldu: true };
         }
+        return (windows, fan) switch { (GucSonuc.Tamam, false) => GucSonuc.YalnizWindows, (GucSonuc.Basarisiz, true) => GucSonuc.Tamam, _ => windows };
+    }
+
+    Task<GucSonuc> WindowsAyarlaAsync(GucModu m) => Task.Run(() =>
+    {
+        if (_genel) return GenelYaz(m) ? GucSonuc.Tamam : GucSonuc.Basarisiz;
         var plan = false;
         if (_planVar)
         {
@@ -144,21 +194,54 @@ public sealed class GucServisi
         return sonuc.Cast<ManagementObject>().FirstOrDefault() ?? throw new InvalidOperationException("RW_GMWMI bulunamadı");
     }
 
-    public static GucModu? EtkinPlan()
+    public static GucModu? EtkinPlan() => Plan() is { } g ? Planlar.Where(x => x.Value == g).Select(x => (GucModu?)x.Key).FirstOrDefault() : null;
+
+    static Guid? Plan()
     {
         if (PowerGetActiveScheme(0, out var p) != 0) return null;
-        try
-        {
-            var g = Marshal.PtrToStructure<Guid>(p);
-            return Planlar.Where(x => x.Value == g).Select(x => (GucModu?)x.Key).FirstOrDefault();
-        }
+        try { return Marshal.PtrToStructure<Guid>(p); }
         finally { LocalFree(p); }
     }
 
-    static GucModu? GenelOku()
+    static bool PlanSec(Guid g) => PowerSetActiveScheme(0, ref g) == 0 && Plan() == g;
+
+    static Guid? Katman()
     {
-        try { return PowerGetEffectiveOverlayScheme(out var g) == 0 ? Genel_.Where(x => x.Value == g).Select(x => (GucModu?)x.Key).FirstOrDefault() : null; }
+        try { return PowerGetEffectiveOverlayScheme(out var g) == 0 ? g : null; }
         catch (EntryPointNotFoundException) { return null; }
+    }
+
+    /// <summary>Tanınmayan plan ya da güç modu "Dengeli" sayılır; düğmeler her bilgisayarda çalışır.</summary>
+    static GucModu GenelOku()
+    {
+        var plan = Plan();
+        if (plan == EnYuksek) return GucModu.Performans;
+        foreach (var (m, g) in Klasik) if (g == plan && m != GucModu.Oyun) return m;
+        return Katman() is { } k ? Genel_.Where(x => x.Value == k).Select(x => (GucModu?)x.Key).FirstOrDefault() ?? GucModu.Oyun : GucModu.Oyun;
+    }
+
+    static bool GenelYaz(GucModu m)
+    {
+        // Eski planlar seçiliyken güç modu yok sayılır; önce "Dengeli"ye dönülür.
+        var plan = Plan();
+        if (plan == EnYuksek || Klasik.Any(x => x.Value == plan && x.Key != GucModu.Oyun)) PlanSec(Dengeli);
+        if (KatmanYaz(m)) return true;
+        // Üreticinin kendi planı güç modunu tutmuyor olabilir.
+        if (Plan() != Dengeli && PlanSec(Dengeli) && KatmanYaz(m)) return true;
+        var oldu = PlanSec(Klasik[m]);
+        Gunluk.Yaz($"Güç modu ayarı tutmadı, güç planı {(oldu ? "değişti" : "de değişmedi")}: {m}");
+        return oldu;
+    }
+
+    static bool KatmanYaz(GucModu m)
+    {
+        try
+        {
+            if (PowerSetActiveOverlayScheme(Genel_[m]) != 0) return false;
+            for (var i = 0; i < 5; i++) { if (Katman() == Genel_[m]) return true; Thread.Sleep(40); }
+        }
+        catch (EntryPointNotFoundException) { }
+        return false;
     }
 
     static bool Excalibur()

@@ -31,18 +31,29 @@ public static class SpotifyCevap
     /// <summary>Spotify'ın geliştirici sayfasındaki "Client ID".</summary>
     public static bool UygulamaKimligi(string? k) => k is { Length: 32 } && k.All(char.IsAsciiHexDigit);
 
+    public static bool AlbumGecerli(string? a) => a is not null && a.StartsWith("spotify:album:", StringComparison.Ordinal) && KimlikGecerli(a[14..]);
+
     public static List<SarkiSonucu> Sarkilar(string json)
     {
         using var b = JsonDocument.Parse(json);
-        if (!b.RootElement.TryGetProperty("tracks", out var t)) return [];
-        return [.. MuzikArama.Dizi(t, "items").Select(x =>
+        return b.RootElement.TryGetProperty("tracks", out var t) ? Coz(MuzikArama.Dizi(t, "items"), 4) : [];
+    }
+
+    /// <summary>Çalan şarkıdan sonra gelecekler. Podcast bölümleri atlanır.</summary>
+    public static List<SarkiSonucu> Sira(string json)
+    {
+        using var b = JsonDocument.Parse(json);
+        return Coz(MuzikArama.Dizi(b.RootElement, "queue"), SarkiSirasi.EnFazlaGoster);
+    }
+
+    static List<SarkiSonucu> Coz(IEnumerable<JsonElement> sarkilar, int enFazla) =>
+        [.. sarkilar.Select(x =>
         {
             var album = x.TryGetProperty("album", out var a) && a.ValueKind == JsonValueKind.Object ? a : default;
             var kapak = album.ValueKind == JsonValueKind.Object ? MuzikArama.Dizi(album, "images").Select(k => MuzikArama.Yazi(k, "url")).LastOrDefault() : null; // En küçüğü sondadır.
             return new SarkiSonucu(MuzikArama.Yazi(x, "id"), MuzikArama.Yazi(x, "name"),
-                MuzikArama.Birlestir(string.Join(", ", MuzikArama.Dizi(x, "artists").Select(s => MuzikArama.Yazi(s, "name"))), album.ValueKind == JsonValueKind.Object ? MuzikArama.Yazi(album, "name") : null, MuzikArama.Sure(x, "duration_ms", 1000)), MuzikArama.Https(kapak ?? ""));
-        }).Where(s => s.Baslik.Length > 0 && KimlikGecerli(s.Kimlik)).Take(4)];
-    }
+                MuzikArama.Birlestir(string.Join(", ", MuzikArama.Dizi(x, "artists").Select(s => MuzikArama.Yazi(s, "name"))), album.ValueKind == JsonValueKind.Object ? MuzikArama.Yazi(album, "name") : null, MuzikArama.Sure(x, "duration_ms", 1000)), MuzikArama.Https(kapak ?? ""), album.ValueKind == JsonValueKind.Object && MuzikArama.Yazi(album, "uri") is var u && AlbumGecerli(u) ? u : null);
+        }).Where(s => s.Baslik.Length > 0 && KimlikGecerli(s.Kimlik)).Take(enFazla)];
 
     public static List<SpotifyCihazi> Cihazlar(string json)
     {
@@ -172,17 +183,31 @@ public sealed class SpotifyServisi(Func<string?> uygulama, Func<string?> jetonOk
     public async Task<List<SarkiSonucu>> AraAsync(string sorgu, CancellationToken iptal) =>
         SpotifyCevap.Sarkilar(await IsteAsync(HttpMethod.Get, $"/search?type=track&limit=4&q={Uri.EscapeDataString(sorgu)}", null, iptal));
 
-    /// <summary>Şarkıyı bu bilgisayardaki Spotify'da başlatır. Spotify kapalıysa açtırır ve hazır olmasını bekler.</summary>
-    public async Task CalAsync(string sarki, Action spotifyAc, CancellationToken iptal, int bekleme = 1000)
+    /// <summary>Şarkıyı bu bilgisayardaki Spotify'da başlatır. Tek başına başlatılan şarkıdan sonra Spotify durur; bu yüzden albümünün içinden başlatılır.</summary>
+    public async Task CalAsync(SarkiSonucu sarki, Action spotifyAc, CancellationToken iptal, int bekleme = 1000)
+    {
+        if (!SpotifyCevap.KimlikGecerli(sarki.Kimlik)) throw new SpotifyHatasi(SpotifyHata.Diger, "şarkı kimliği");
+        var c = await CihazAsync(spotifyAc, iptal, bekleme);
+        var uri = "spotify:track:" + sarki.Kimlik;
+        var govde = SpotifyCevap.AlbumGecerli(sarki.Baglam) ? JsonSerializer.Serialize(new { context_uri = sarki.Baglam, offset = new { uri } }) : JsonSerializer.Serialize(new { uris = new[] { uri } });
+        await IsteAsync(HttpMethod.Put, "/me/player/play?device_id=" + Uri.EscapeDataString(c.Kimlik), govde, iptal);
+    }
+
+    /// <summary>Şarkıyı Spotify'ın kendi sırasına ekler.</summary>
+    public async Task SirayaEkleAsync(string sarki, CancellationToken iptal)
     {
         if (!SpotifyCevap.KimlikGecerli(sarki)) throw new SpotifyHatasi(SpotifyHata.Diger, "şarkı kimliği");
+        await IsteAsync(HttpMethod.Post, "/me/player/queue?uri=" + Uri.EscapeDataString("spotify:track:" + sarki), null, iptal);
+    }
+
+    public async Task<List<SarkiSonucu>> SiraAsync(CancellationToken iptal) => SpotifyCevap.Sira(await IsteAsync(HttpMethod.Get, "/me/player/queue", null, iptal) is { Length: > 0 } j ? j : "{}");
+
+    /// <summary>Spotify kapalıysa açtırır ve hazır olmasını bekler.</summary>
+    async Task<SpotifyCihazi> CihazAsync(Action spotifyAc, CancellationToken iptal, int bekleme)
+    {
         for (var i = 0; ; i++)
         {
-            if (SpotifyCevap.BuBilgisayar(SpotifyCevap.Cihazlar(await IsteAsync(HttpMethod.Get, "/me/player/devices", null, iptal)), Environment.MachineName) is { } c)
-            {
-                await IsteAsync(HttpMethod.Put, "/me/player/play?device_id=" + Uri.EscapeDataString(c.Kimlik), JsonSerializer.Serialize(new { uris = new[] { "spotify:track:" + sarki } }), iptal);
-                return;
-            }
+            if (SpotifyCevap.BuBilgisayar(SpotifyCevap.Cihazlar(await IsteAsync(HttpMethod.Get, "/me/player/devices", null, iptal)), Environment.MachineName) is { } c) return c;
             if (i == 0) spotifyAc();
             if (i == 10) throw new SpotifyHatasi(SpotifyHata.CihazYok, "cihaz yok");
             await Task.Delay(bekleme, iptal);

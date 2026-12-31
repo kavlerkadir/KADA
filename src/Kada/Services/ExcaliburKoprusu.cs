@@ -8,9 +8,7 @@ namespace Kada.Services;
 /// <summary>Excalibur Control Center'ın ekranını da güncelleyen yardımcı (KadaMod) ile konuşur.</summary>
 public static class ExcaliburKoprusu
 {
-    static readonly string Yardimci = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Kada", "KadaMod.exe");
-
-    public static bool Kurulu => File.Exists(Yardimci);
+    public static bool Kurulu => MarkaKoprusu.Kurulu;
 
     public static bool ControlCenterVar
     {
@@ -43,27 +41,12 @@ public static class ExcaliburKoprusu
         if (ControlCenterYolu is { } y) Process.Start(new ProcessStartInfo(y) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(y) })?.Dispose();
     }
 
-    /// <summary>Windows'un yönetici izni penceresini açar. Kullanıcı vazgeçerse false döner.</summary>
-    public static Task<bool> KurAsync() => Task.Run(() =>
-    {
-        try
-        {
-            using var p = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "KadaMod.exe"), "kur") { UseShellExecute = true, Verb = "runas" });
-            p?.WaitForExit();
-            if (p?.ExitCode != 0) Gunluk.Yaz($"Excalibur yardımcısı kurulamadı: {p?.ExitCode}");
-            return p?.ExitCode == 0 && Kurulu;
-        }
-        catch (Win32Exception e) { Gunluk.Yaz($"Excalibur yardımcısı: {e.Message}"); return false; }
-    });
-
     public static async Task<bool> AyarlaAsync(GucModu m)
     {
-        if (!Kurulu) return false;
+        if (!Kurulu || !ControlCenterVar) return false;
         try
         {
-            using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), ["/run", "/tn", $@"Kada\Mod{(int)m}"]) { CreateNoWindow = true })!;
-            await p.WaitForExitAsync();
-            if (p.ExitCode != 0) { Gunluk.Yaz($"Mod görevi çalışmadı: {p.ExitCode}"); return false; }
+            if (!await MarkaKoprusu.GorevCalistirAsync($"Mod{(int)m}")) return false;
             for (var i = 0; i < 40; i++) { if (GucServisi.EtkinPlan() == m) return true; await Task.Delay(100); }
             Gunluk.Yaz("Mod görevi güç planını değiştirmedi");
         }

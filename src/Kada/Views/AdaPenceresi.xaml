@@ -78,7 +78,7 @@
   </Window.Resources>
 
   <Grid x:Name="Kok" Background="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Top">
-    <Canvas x:Name="Sahne" Width="560" Height="372">
+    <Canvas x:Name="Sahne" Width="560" Height="388">
       <Border x:Name="Hap" Background="{DynamicResource Zemin}" BorderBrush="{DynamicResource Cerceve}" BorderThickness="1">
         <Canvas x:Name="Icerik">
 
@@ -104,7 +104,7 @@
             <TextBlock x:Name="UyariSag" HorizontalAlignment="Right" Margin="0,0,18,1" VerticalAlignment="Center" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
           </Grid>
 
-          <Grid x:Name="KatAcik" Width="480" Height="352">
+          <Grid x:Name="KatAcik" Width="480" Height="368">
             <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
             <StackPanel Orientation="Horizontal" Margin="17,10,0,0" VerticalAlignment="Center">
               <Button x:Name="SekmeKontrol" Style="{StaticResource SekmeDugme}" Content="&#xE9E9;" Click="SekmeTikla" AutomationProperties.Name="Hızlı ayarlar">
@@ -239,6 +239,12 @@
                 <v:Cubuk x:Name="MuzikSesCubuk" Height="22" Kalinlik="6" Margin="40,0,56,0" Dolgu="White" AutomationProperties.Name="Şarkının sesi"/>
                 <TextBlock x:Name="MuzikSesDeger" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,1" Typography.NumeralAlignment="Tabular"/>
               </Grid>
+              <Button x:Name="SiraDugme" Style="{StaticResource Hap}" Height="28" Margin="0,194,0,0" Padding="0" VerticalAlignment="Top" Visibility="Collapsed" Click="SiraTikla" AutomationProperties.Name="Şarkı sırasını göster">
+                <Grid Width="412">
+                  <TextBlock x:Name="SiraYazisi" Margin="0,0,24,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                  <v:Simge Text="&#xE76C;" FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource Soluk}"/>
+                </Grid>
+              </Button>
               <Grid x:Name="MuzikYok" Height="28" VerticalAlignment="Top" Margin="0,46,0,0">
                 <TextBlock Text="Şu an çalan bir şey yok" Margin="16,0,0,0" Foreground="{DynamicResource Soluk}" VerticalAlignment="Center"/>
                 <Button x:Name="YtDugme" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Click="YtGosterTikla"/>
@@ -260,7 +266,7 @@
               </UniformGrid>
               <TextBlock x:Name="ModBilgi" Grid.Row="1" Margin="0,10,0,0" Height="18" Foreground="{DynamicResource Soluk}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               <Grid x:Name="EsitleSatiri" Grid.Row="2" Margin="0,8,0,0" Height="30" Visibility="Collapsed">
-                <TextBlock Text="Excalibur ekranı da değişsin (bir kez izin ister)" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}"/>
+                <TextBlock x:Name="EsitleYazisi" Text="Excalibur ekranı da değişsin (bir kez izin ister)" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}"/>
                 <Button Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Content="İzin ver" Click="EsitleTikla"/>
               </Grid>
             </Grid>
@@ -296,11 +302,14 @@
 
             <StackPanel x:Name="SayfaKlavye" Grid.Row="2" Margin="22,6,22,14">
               <StackPanel x:Name="KlavyeBasit" Visibility="Collapsed">
-                <UniformGrid x:Name="KlavyeKademeleri" Rows="1" Margin="-4,0"/>
-                <Grid Height="30" Margin="0,10,0,0">
-                  <TextBlock x:Name="KlavyeBasitNotu" VerticalAlignment="Center" Foreground="{DynamicResource Soluk}"/>
-                  <Button x:Name="KlavyeWindows" Style="{StaticResource Hap}" Height="28" Margin="0" HorizontalAlignment="Right" Content="Işık ayarları" Click="KlavyeWindowsTikla"/>
-                </Grid>
+                <UniformGrid x:Name="KlavyeKademeleri" Rows="1" Margin="-4,0,-4,10"/>
+                <StackPanel x:Name="IsikRenkleri" Orientation="Horizontal" Height="32" Margin="0,0,0,6"/>
+                <TextBlock x:Name="KlavyeBasitNotu" Height="38" TextWrapping="Wrap" LineHeight="18" Foreground="{DynamicResource Soluk}"/>
+                <StackPanel x:Name="IsikDugmeleri" Orientation="Horizontal" Height="28" Margin="0,6,0,0">
+                  <Button x:Name="KlavyeIzin" Style="{StaticResource Hap}" Height="28" Margin="0,0,6,0" Content="İzin ver" Click="EsitleTikla"/>
+                  <Button x:Name="KlavyeUretici" Style="{StaticResource Hap}" Height="28" Margin="0,0,6,0" Click="KlavyeUreticiTikla"/>
+                  <Button x:Name="KlavyeWindows" Style="{StaticResource Hap}" Height="28" Margin="0" Content="Windows ışık ayarları" Click="KlavyeWindowsTikla"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel x:Name="KlavyeAyrinti">
               <Grid Height="32">

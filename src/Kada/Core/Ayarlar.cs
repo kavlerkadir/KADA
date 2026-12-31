@@ -28,6 +28,9 @@ public sealed class Ayarlar
     public List<KlavyeProfili> KlavyeProfilleri { get; set; } = [];
     public int KlavyeProfil { get; set; }
     public bool KlavyeAcik { get; set; } = true;
+    /// <summary>Excalibur dışındaki klavyelerde en son seçilen kademe ve renk; hiç seçilmediyse null.</summary>
+    public int? IsikKademesi { get; set; }
+    public string IsikRengi { get; set; } = "FFFFFF";
     public List<string> Raf { get; set; } = [];
     /// <summary>Sık kullanılanlardan kullanıcının çıkardığı uygulamalar.</summary>
     public List<string> SikGizli { get; set; } = [];
@@ -91,6 +94,8 @@ public sealed class Ayarlar
         if (!MikrofonKisayollari.Contains(MikrofonKisayolu)) MikrofonKisayolu = MikrofonKisayollari[0];
         KlavyeParlakligi = double.IsFinite(KlavyeParlakligi) ? Math.Clamp(KlavyeParlakligi, 0, 1) : 1;
         KlavyeRengi ??= "#FFFFFF";
+        if (IsikKademesi is < 0 or > 4) IsikKademesi = null;
+        IsikRengi = Core.Renk.Coz(IsikRengi)?.ToString() ?? "FFFFFF";
         KlavyeProfilleri = [.. (KlavyeProfilleri ?? []).Where(p => p is not null).Select(p => p.Duzelt())];
         if (KlavyeProfilleri.Count != KlavyeProfili.Adlar.Length) KlavyeProfilleri = [];
         KlavyeProfil = Math.Clamp(KlavyeProfil, 0, KlavyeProfili.Adlar.Length - 1);

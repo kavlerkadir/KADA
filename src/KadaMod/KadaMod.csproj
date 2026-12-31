@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Kada</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <AssemblyTitle>KADA mod yardımcısı</AssemblyTitle>
     <Product>KADA</Product>
     <ApplicationIcon>../Kada/Assets/kada.ico</ApplicationIcon>
@@ -16,6 +16,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.0" />
-    <Compile Include="../Kada/Core/Excalibur.cs;../Kada/Core/KlavyeIsigi.cs;../Kada/Services/GucServisi.cs;../Kada/Services/AsusServisi.cs;../Kada/Core/Asus.cs" />
+    <Compile Include="../Kada/Core/Excalibur.cs;../Kada/Core/KlavyeIsigi.cs;../Kada/Services/GucServisi.cs;../Kada/Services/AsusServisi.cs;../Kada/Core/Asus.cs;../Kada/Core/Markalar.cs;../Kada/Services/HidAygit.cs;../Kada/Services/IteServisi.cs;../Kada/Services/Bilgisayar.cs;../Kada/Services/MarkaKoprusu.cs" />
   </ItemGroup>
 </Project>

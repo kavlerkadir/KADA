@@ -17,7 +17,7 @@ public sealed partial class AdaPenceresi
     readonly StackPanel _sonuclar = new() { IsVisible = false };
     readonly Border _kapak = new() { Width = 104, Height = 104, CornerRadius = new(14), Background = Renkler.Hap, ClipToBounds = true };
     readonly Cubuk _konumCubuk = new("Şarkı konumu") { BirakincaBildir = true, Kalinlik = 5, Height = 16, Dolgu = Renkler.Vurgu }, _muzikSes = new("Şarkının sesi") { Kalinlik = 6 };
-    Dugme _oynat = null!, _aramaSil = null!, _muzikSesDugme = null!, _muzikAc = null!;
+    Dugme _siraDugme = null!, _oynat = null!, _aramaSil = null!, _muzikSesDugme = null!, _muzikAc = null!;
     Grid _calanSatir = null!, _konumSatiri = null!, _muzikYok = null!, _muzikSesSatiri = null!;
     CancellationTokenSource? _aramaIptal;
     string? _kapakYolu;
@@ -26,8 +26,8 @@ public sealed partial class AdaPenceresi
     {
         _aramaSil = Kur.Ikon('\uE711', () => { _arama.Text = ""; }, "Aramayı temizle", 12); _aramaSil.IsVisible = false;
         _arama.Padding = new(37, 0, 36, 0);
-        _arama.TextChanged += (_, _) => { _aramaSil.IsVisible = _arama.Text?.Length > 0; if (_aramaSil.IsVisible) return; _aramaIptal?.Cancel(); _sonuclar.Children.Clear(); AramaNotu(""); };
-        _arama.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; _ = AraAsync(); } };
+        _arama.TextChanged += (_, _) => { _aramaSil.IsVisible = _arama.Text?.Length > 0; YazarkenAra(); };
+        _arama.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; _yazmaBekle.Stop(); _ = AraAsync(enter: true); } };
         _arama.PointerPressed += (_, _) => Activate();
         var arama = new Border { Height = 34, CornerRadius = new(17), Background = Renkler.Hap, Child = Kur.Ust(_arama, new Simge('\uE721', 13) { Renk = Renkler.Soluk }.Yer(HorizontalAlignment.Left, kenar: new(12, 0, 0, 0)), _aramaSil.Yer(HorizontalAlignment.Right, kenar: new(0, 0, 3, 0))) };
 
@@ -36,7 +36,7 @@ public sealed partial class AdaPenceresi
         _konumSatiri = new Grid { ColumnDefinitions = new("Auto,*,Auto"), ColumnSpacing = 8 };
         foreach (var (c, i) in new (Control, int)[] { (_konum, 0), (_konumCubuk, 1), (_sure, 2) }) { Grid.SetColumn(c, i); _konumSatiri.Children.Add(c); }
         var sag = new Grid { RowDefinitions = new("Auto,Auto,*,Auto"), Margin = new(120, 0, 0, 0) };
-        foreach (var (c, i) in new (Control, int)[] { (_baslik, 0), (_sanatci, 1), (_konumSatiri, 2), (Kur.Dizi(Orientation.Horizontal, 14, Kur.Ikon('\uE892', () => _ = _u.Medya.OncekiAsync(), "Önceki", 16), _oynat, Kur.Ikon('\uE893', () => _ = _u.Medya.SonrakiAsync(), "Sonraki", 16)).Yer(HorizontalAlignment.Center), 3) }) { Grid.SetRow(c, i); sag.Children.Add(c); }
+        foreach (var (c, i) in new (Control, int)[] { (_baslik, 0), (_sanatci, 1), (_konumSatiri, 2), (Kur.Dizi(Orientation.Horizontal, 14, Kur.Ikon('\uE892', () => _ = _u.Medya.OncekiAsync(), "Önceki", 16), _oynat, Kur.Ikon('\uE893', () => _ = SiradakineGecAsync(), "Sonraki", 16)).Yer(HorizontalAlignment.Center), 3) }) { Grid.SetRow(c, i); sag.Children.Add(c); }
         _calanSatir = new Grid { Height = 104, Children = { _kapak.Yer(HorizontalAlignment.Left), sag } };
 
         _muzikAc = Kur.Hap("", MuzikUygulamasiAc);
@@ -44,9 +44,10 @@ public sealed partial class AdaPenceresi
         _muzikSesDugme = Kur.Ikon('\uE995', SarkiSesiKapatAc, "Şarkının sesini kapat ya da aç", 16);
         _muzikSes.Degisti += o => { _muzikSesDeger.Text = $"%{o * 100:0}"; SarkiSesiSuruklendi(o); };
         _muzikSesSatiri = new Grid { Height = 28, Children = { _muzikSesDugme.Yer(HorizontalAlignment.Left), _muzikSes.Yer(kenar: new(40, 0, 60, 0)), _muzikSesDeger.Yer(HorizontalAlignment.Right, kenar: new(0, 0, 4, 0)) } };
+        _siraDugme = new Dugme(_siraYazisi.Yer(HorizontalAlignment.Left, kenar: new(12, 0, 12, 0)), () => { _siraAcik = true; SirayiYaz(); }, "Sıradaki şarkılar") { Height = 30, Zemin = Renkler.Hap, IsVisible = false };
         _aramaNotu.Margin = new(16, 0, 0, 0); _aramaNotu.IsVisible = false;
         SarkiSesiYaz(_sarkiSesi); MuzikAdiYaz();
-        return Kur.Dizi(Orientation.Vertical, 10, arama, _aramaNotu, _sonuclar, _calanSatir, _muzikYok, _muzikSesSatiri);
+        return Kur.Dizi(Orientation.Vertical, 10, arama, _aramaNotu, _sonuclar, _calanSatir, _muzikYok, _muzikSesSatiri, _siraDugme);
     }
 
     void MuzikYaz()
@@ -56,6 +57,8 @@ public sealed partial class AdaPenceresi
         var aramada = _sonuclar.Children.Count > 0;
         (_calanSatir.IsVisible, _muzikYok.IsVisible) = (d is not null && !aramada, d is null && !aramada);
         _muzikSesSatiri.IsVisible = d is not null && !aramada;
+        _siraDugme.IsVisible = d is not null && !aramada && _siradakiler.Count > 0;
+        if (_siradakiler.Count > 0) _siraYazisi.Text = $"Sırada: {_siradakiler[0].Sarki.Baslik}";
         if (d is not null)
         {
             (_baslik.Text, _sanatci.Text) = (d.Baslik, d.Sanatci);
@@ -96,43 +99,93 @@ public sealed partial class AdaPenceresi
         catch (Exception e) { Gunluk.Yaz($"Kapak okunamadı: {e.GetType().Name}"); return null; } // Bozuk resimde çizim kitaplığı farklı hatalar verebilir.
     }
 
-    void AramaNotu(string s) { _aramaNotu.Text = s; _aramaNotu.IsVisible = s.Length > 0; _sonuclar.IsVisible = _sonuclar.Children.Count > 0; MuzikYaz(); }
+    void AramaNotu(string s) { _aramaNotu.Text = s; _aramaNotu.IsVisible = s.Length > 0; _sonuclar.IsVisible = _sonuclar.Children.Count > 0; _sonuclar.MinHeight = _siraAcik ? 184 : 0; MuzikYaz(); }
 
-    async Task AraAsync()
+    readonly DispatcherTimer _yazmaBekle = new();
+    /// <summary>Sonuçları ekranda olan yazı; aynı yazı ikinci kez aranmaz.</summary>
+    string _aranan = "";
+
+    /// <summary>Yazarken, kısa bir duraklamada sonuçlar kendiliğinden gelir.</summary>
+    void YazarkenAra()
+    {
+        _yazmaBekle.Stop();
+        var yazi = _arama.Text?.Trim() ?? "";
+        if (yazi.Length == 0)
+        {
+            _aramaIptal?.Cancel(); _aranan = "";
+            if (!_siraAcik) { _sonuclar.Children.Clear(); AramaNotu(""); }
+            return;
+        }
+        if (yazi.Length < 2 || yazi == _aranan) return;
+        _yazmaBekle.Interval = _u.Muzik?.YazmaBeklemesi ?? TimeSpan.FromMilliseconds(300);
+        _yazmaBekle.Start();
+    }
+
+    void AramayiBitir()
+    {
+        _aramaIptal?.Cancel(); _yazmaBekle.Stop(); _aranan = ""; _siraAcik = false;
+        _sonuclar.Children.Clear(); _arama.Text = ""; AramaNotu("");
+    }
+
+    async Task AraAsync(bool enter = false)
     {
         var sorgu = _arama.Text?.Trim() ?? "";
         if (sorgu.Length == 0) return;
         _aramaIptal?.Cancel();
         var iptal = (_aramaIptal = new()).Token;
-        _sonuclar.Children.Clear();
+        _siraAcik = false;
         if (_u.Muzik is not { } m) { UygulamaSor(); return; }
         if (m.Kimlik == MuzikUygulamasi.Diger) return;
-        if (!m.IcerideArar(_u.Spotify.Bagli))
-        {
-            var (uygulama, web) = m.AramaSayfasi(sorgu);
-            _arama.Text = ""; Kapat(); UygulamadaAc(uygulama, web);
-            return;
-        }
-        AramaNotu("Aranıyor…");
+        var iceride = m.IcerideArar(_u.Spotify.Bagli);
+        if (enter && !iceride) { UygulamadaAra(m, sorgu); return; }
+        // Eski sonuçlar yenileri gelene kadar kalır; liste her harfte yanıp sönmesin.
+        if (_sonuclar.Children.Count == 0) AramaNotu("Aranıyor…");
         try
         {
             var sonuc = m.Kimlik switch
             {
                 MuzikUygulamasi.YouTubeMusic => await SarkiArama.AraAsync(sorgu, iptal),
-                MuzikUygulamasi.Spotify => await _u.Spotify.AraAsync(sorgu, iptal),
-                _ => await MuzikArama.AraAsync(m.Kimlik, sorgu, iptal)
+                MuzikUygulamasi.Spotify when iceride => await _u.Spotify.AraAsync(sorgu, iptal),
+                _ => await MuzikArama.AraAsync(iceride ? m.Kimlik : MuzikUygulamasi.Deezer, sorgu, iptal)
             };
             if (iptal.IsCancellationRequested) return;
-            foreach (var s in sonuc)
-            {
-                var kapak = new Border { Width = 36, Height = 36, CornerRadius = new(8), ClipToBounds = true, Background = Renkler.Hap };
-                _sonuclar.Children.Add(new Dugme(Kur.Ust(kapak.Yer(HorizontalAlignment.Left, kenar: new(6, 0, 0, 0)), Kur.Dizi(Orientation.Vertical, 0, Kur.Yazi(s.Baslik), Kur.Yazi(s.Ayrinti, 11, renk: Renkler.Soluk)).Yer(kenar: new(52, 0, 12, 0))), () => _ = SarkiAcAsync(m, s), null, 12) { Height = 46 });
-                _ = Dispatcher.UIThread.InvokeAsync(async () => { if (await ResimAsync(s.Kapak, 72) is { } b) kapak.Child = new Image { Source = b, Stretch = Stretch.UniformToFill }; });
-            }
+            _aranan = sorgu;
+            SonucYaz(m, sonuc, iceride);
             AramaNotu(sonuc.Count == 0 ? "Sonuç bulunamadı" : "");
         }
         catch (OperationCanceledException) when (iptal.IsCancellationRequested) { }
-        catch (SpotifyHatasi e) { Gunluk.Yaz($"Spotify araması: {e.Message}"); AramaNotu(e.Yazi); }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException) { Gunluk.Yaz($"Şarkı araması: {e.GetType().Name}"); AramaNotu("Arama yapılamadı. İnternetini kontrol et."); }
+        catch (SpotifyHatasi e) { Gunluk.Yaz($"Spotify araması: {e.Message}"); _sonuclar.Children.Clear(); AramaNotu(e.Yazi); }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException) { Gunluk.Yaz($"Şarkı araması: {e.GetType().Name}"); _sonuclar.Children.Clear(); AramaNotu("Arama yapılamadı. İnternetini kontrol et."); }
+    }
+
+    void UygulamadaAra(MuzikBilgisi m, string yazi)
+    {
+        var (uygulama, web) = m.AramaSayfasi(yazi);
+        AramayiBitir(); Kapat(); UygulamadaAc(uygulama, web);
+    }
+
+    void SonucYaz(MuzikBilgisi m, IReadOnlyList<SarkiSonucu> liste, bool eklenir)
+    {
+        _sonuclar.Children.Clear();
+        foreach (var s in liste)
+            _sonuclar.Children.Add(SarkiSatiri(s, eklenir ? () => _ = SarkiAcAsync(m, s) : () => UygulamadaAra(m, MuzikBilgisi.AramaYazisi(s)),
+                eklenir ? ('\uE710', $"Sıraya ekle: {s.Baslik}", async d => { d.IsEnabled = false; if (await SirayaEkleAsync(s)) ((Simge)d.Child!).Kod = '\uE73E'; else d.IsEnabled = true; }) : null));
+        if (liste.Count > 0 && !eklenir)
+            _sonuclar.Children.Add(Kur.Yazi($"Seçtiğin şarkı {m.Yerde} aranır." + (m.Kimlik == MuzikUygulamasi.Spotify ? " Buradan çalmak ve sıra için ayarlardan bağlan." : $" {m.Ad} sıraya eklemeye izin vermiyor."), 11, renk: Renkler.Soluk).Yer(kenar: new(6, 6, 6, 4)));
+    }
+
+    /// <summary>Kapak, ad ve ayrıntıdan oluşan satır; sağına düğme eklenebilir.</summary>
+    static Panel SarkiSatiri(SarkiSonucu s, Action tik, (char Simge, string Ad, Func<Dugme, Task> Is)? sag)
+    {
+        var kapak = new Border { Width = 36, Height = 36, CornerRadius = new(8), ClipToBounds = true, Background = Renkler.Hap };
+        var satir = Kur.Ust(new Dugme(Kur.Ust(kapak.Yer(HorizontalAlignment.Left, kenar: new(6, 0, 0, 0)), Kur.Dizi(Orientation.Vertical, 0, Kur.Yazi(s.Baslik), Kur.Yazi(s.Ayrinti, 11, renk: Renkler.Soluk)).Yer(kenar: new(52, 0, 48, 0))), tik, null, 12) { Height = 46 });
+        if (sag is { } g)
+        {
+            Dugme d = null!;
+            d = Kur.Ikon(g.Simge, () => _ = g.Is(d), g.Ad, 13, 34);
+            satir.Children.Add(d.Yer(HorizontalAlignment.Right, kenar: new(0, 0, 6, 0)));
+        }
+        _ = Dispatcher.UIThread.InvokeAsync(async () => { if (await ResimAsync(s.Kapak, 72) is { } b) kapak.Child = new Image { Source = b, Stretch = Stretch.UniformToFill }; });
+        return satir;
     }
 }

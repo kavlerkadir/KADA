@@ -133,10 +133,40 @@ public sealed class YtMuzikServisi
 
     public Task GosterAsync() => GitAsync(Acik ? null : "https://music.youtube.com/", true);
 
+    // ---- Sıra ----
+
+    /// <summary>Çalan sayfanın sırası. Sayfa kapalıysa ya da bilgi vermiyorsa boş.</summary>
+    public async Task<List<SiradakiSarki>> SiraAsync() => (await SiraOkuAsync()).Sira;
+
+    async Task<(List<SiradakiSarki> Sira, List<string> Eklenen)> SiraOkuAsync() => YtSira.Coz(await SayfadaAsync(YtSira.Oku, "okuma"));
+
+    /// <summary>Şarkıları çalanın ardına ekler. Sayfa kabul etmezse false; o zaman sırayı KADA tutar.</summary>
+    public async Task<bool> SirayaEkleAsync(IReadOnlyList<string> kimlikler) => kimlikler.Count > 0 && (await SayfadaAsync(YtSira.Ekle(kimlikler), "ekleme")).ValueKind == JsonValueKind.True;
+    public async Task<bool> SiradanCalAsync(SiradakiSarki s) => (await SayfadaAsync(YtSira.Gec(s.No, s.Sarki.Kimlik), "geçme")).ValueKind == JsonValueKind.True;
+    public async Task SiradanSilAsync(SiradakiSarki s) => await SayfadaAsync(YtSira.Sil(s.No, s.Sarki.Kimlik), "silme");
+
+    async Task<JsonElement> SayfadaAsync(string betik, string ad)
+    {
+        try
+        {
+            if (_denetleyici is not { } d || !Uri.TryCreate(d.CoreWebView2.Source, UriKind.Absolute, out var u) || u.Host != "music.youtube.com") return default;
+            // ExecuteScriptAsync sözün sonucunu beklemez.
+            var is_ = d.CoreWebView2.CallDevToolsProtocolMethodAsync("Runtime.evaluate", JsonSerializer.Serialize(new { expression = betik, awaitPromise = true, returnByValue = true }));
+            if (await Task.WhenAny(is_, Task.Delay(8000)) != is_) { Gunluk.Yaz($"YouTube Music sırası, {ad}: yanıt yok"); return default; }
+            using var b = JsonDocument.Parse(await is_);
+            if (b.RootElement.TryGetProperty("exceptionDetails", out _)) { Gunluk.Yaz($"YouTube Music sırası, {ad}: sayfa hata verdi"); return default; }
+            return b.RootElement.TryGetProperty("result", out var r) && r.TryGetProperty("value", out var v) ? v.Clone() : default;
+        }
+        catch (Exception e) { Gunluk.Yaz($"YouTube Music sırası, {ad}", e); return default; }
+    }
+
     /// <summary>Şarkıyı arka planda başlatır. Kendiliğinden çalmazsa (onay sayfası, giriş isteği) pencereyi gösterir ve false döner.</summary>
     public async Task<bool> CalAsync(string kimlik)
     {
         var sira = ++_calma;
+        // Başka şarkıya geçince sayfa yenilenir; kullanıcının sıraya ekledikleri kaybolmasın.
+        var eklenen = Acik ? (await SiraOkuAsync()).Eklenen : [];
+        if (sira != _calma) return true;
         await GitAsync(YtArama.CalmaAdresi(kimlik), false);
         var sure = Stopwatch.StartNew();
         while (sure.Elapsed < TimeSpan.FromSeconds(12))
@@ -148,6 +178,7 @@ public sealed class YtMuzikServisi
                 ReklamGoruldu = await d.CoreWebView2.ExecuteScriptAsync("!!document.querySelector('.ad-showing')") == "true";
                 if (await GirisliAsync(d) is { } g) HesapYaz(g);
                 Gunluk.Yaz($"YouTube Music çalıyor ({sure.Elapsed.TotalSeconds:0.0} sn), hesap={HesapVar}, reklam={ReklamGoruldu}");
+                if (eklenen.Count > 0 && sira == _calma) await SirayaEkleAsync(eklenen);
                 return true;
             }
             if (Uri.TryCreate(d.CoreWebView2.Source, UriKind.Absolute, out var u) && u.Host != "music.youtube.com" && u.Scheme == "https") break; // Onay ya da giriş sayfası

@@ -137,6 +137,14 @@ public static class SikServisi
     }
 
     /// <summary>Başlat menüsündeki uygulamalar: kimlik ve görünen ad.</summary>
+    /// <summary>Başlat menüsünde adı verilenlerden biriyle başlayan ilk uygulama; sıra önceliktir.</summary>
+    public static Task<SikUygulama?> BulAsync(IReadOnlyList<string> adlar) => KabuktaCalistir(() =>
+    {
+        var menu = BaslatMenusu();
+        return adlar.Select(a => menu.FirstOrDefault(x => x.Value.StartsWith(a, StringComparison.OrdinalIgnoreCase))).Where(x => x.Key is not null)
+            .Select(x => new SikUygulama(x.Value, x.Key, @"shell:AppsFolder\" + x.Key, null)).FirstOrDefault();
+    });
+
     static Dictionary<string, string> BaslatMenusu()
     {
         var sonuc = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

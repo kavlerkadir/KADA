@@ -41,7 +41,7 @@ public partial class AdaPenceresi
         switch (i)
         {
             case SarkiIsi.Durdur: await _medya.OynatDuraklat(); return;
-            case SarkiIsi.Sonraki: await _medya.Sonraki(); return;
+            case SarkiIsi.Sonraki: await (_gizliIstek && !KendiSayfasi ? _medya.Sonraki() : SiradakineGecAsync()); return;
             case SarkiIsi.Onceki: await _medya.Onceki(); return;
         }
         var a = _u.Ayarlar;
@@ -86,40 +86,4 @@ public partial class AdaPenceresi
         if (_sarkiSesi is not { } ses) return;
         if (ses > 0.005) { _oncekiSes = ses; SarkiSesiSuruklendi(0); } else SarkiSesiSuruklendi(_oncekiSes ?? 0.5);
     }
-
-    // ---- Excalibur olmayan bilgisayarda klavye ışığı ----
-
-    static readonly string[] KademeAdlari = ["Kapalı", "Az", "Orta", "Tam"];
-
-    async Task<bool> KlavyeBasitHazirlaAsync()
-    {
-        var asus = _u.Guc.Asus.Isik;
-        var windows = !asus && await HizliAyarServisi.IsikliAygitVarAsync();
-        if (!asus && !windows) return false;
-        KlavyeBasit.Visibility = Visibility.Visible; KlavyeAyrinti.Visibility = Visibility.Collapsed;
-        KlavyeWindows.Visibility = windows ? Visibility.Visible : Visibility.Collapsed;
-        KlavyeBasitNotu.Text = windows ? "Bu ışığı Windows'un kendi sayfası değiştirebiliyor" : "Klavye ışığının parlaklığı";
-        for (var i = 0; asus && i <= AsusPaketi.EnParlak; i++)
-        {
-            var k = i;
-            var d = new Button { Content = KademeAdlari[i], Tag = "16", Height = 62, Margin = new(4, 0, 4, 0) };
-            d.Click += async (_, _) => { if (!await Task.Run(() => _u.Guc.Asus.IsikYaz(k))) KlavyeBasitNotu.Text = "Klavye ışığı değiştirilemedi"; await KademeYazAsync(); };
-            KlavyeKademeleri.Children.Add(d);
-        }
-        return true;
-    }
-
-    async Task KademeYazAsync()
-    {
-        if (KlavyeKademeleri.Children.Count == 0) return;
-        var secili = await Task.Run(_u.Guc.Asus.IsikOku);
-        for (var i = 0; i < KlavyeKademeleri.Children.Count; i++)
-        {
-            var d = (Button)KlavyeKademeleri.Children[i];
-            d.Background = new SolidColorBrush(Color.FromArgb((byte)(i == secili ? 0xE6 : 0x1F), 255, 255, 255));
-            d.Foreground = i == secili ? Brushes.Black : Brushes.White;
-        }
-    }
-
-    void KlavyeWindowsTikla(object s, RoutedEventArgs e) { Kapat(); HizliAyarServisi.Ac("ms-settings:personalization-lighting", "ms-settings:personalization"); }
 }

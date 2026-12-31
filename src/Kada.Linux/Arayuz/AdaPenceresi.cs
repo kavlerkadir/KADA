@@ -55,8 +55,11 @@ public sealed partial class AdaPenceresi : Window
         Content = _hap;
         SekmeleriKur();
         BildirimKur();
+        _siraTik.Tick += (_, _) => SirayaBak();
+        _yazmaBekle.Tick += (_, _) => { _yazmaBekle.Stop(); _ = AraAsync(); };
         RenkUygula();
-        _kapanma.Tick += (_, _) => { _kapanma.Stop(); if (!_uzerinde && !_sabit && !_surukleniyor && !Yaziyor) Kapat(); };
+        // İmlecin altındaki öğe silinince de "çıktı" gelir; imleç hâlâ adanın üstündeyse kapanmaz, ayrılması beklenir.
+        _kapanma.Tick += (_, _) => { if (Acik && !_uzerinde && ImlecUstunde) return; _kapanma.Stop(); if (!_uzerinde && !_sabit && !_surukleniyor && !Yaziyor) Kapat(); };
         _daralt.Tick += (_, _) => { _daralt.Stop(); if (Acik) Height = _hap.Height + 4; else if (!_bildirim.IsVisible) Hide(); };
         _bildirimSuresi.Tick += (_, _) => { _bildirimSuresi.Stop(); if (Acik || !_bildirim.IsVisible) return; _bildirim.IsVisible = false; _hap.Opacity = 0; _daralt.Start(); };
         _tik.Tick += (_, _) => Tikla();
@@ -71,6 +74,7 @@ public sealed partial class AdaPenceresi : Window
         DragDrop.AddDropHandler(this, (_, e) => { RafaEkle(e.DataTransfer.TryGetFiles()?.Select(f => f.Path.LocalPath) ?? []); _kapanma.Start(); });
     }
 
+    bool ImlecUstunde => _u.X11.Imlec() is { } i && new Rect(_hap.Bounds.Size).Contains(_hap.PointToClient(new(i.X, i.Y)));
     bool Yaziyor => IsActive && FocusManager?.GetFocusedElement() is TextBox { Text.Length: > 0 };
 
     public void Basla()
@@ -189,7 +193,7 @@ public sealed partial class AdaPenceresi : Window
     void Tikla()
     {
         _saat.Text = DateTime.Now.ToString("HH:mm");
-        if (_sayfa == Sayfa.Muzik) { MuzikKonumYaz(); _ = SarkiSesiOkuAsync(); }
+        if (_sayfa == Sayfa.Muzik) { MuzikKonumYaz(); if (ParcaKimligi != _siraParcasi) _ = SirayiOkuAsync(); _ = SarkiSesiOkuAsync(); }
         if (_sayfa == Sayfa.Pc) _ = PcOlcAsync();
         if (_tikSayisi++ % 4 == 3 && _sayfa is Sayfa.Kontrol) _ = KontrolYenileAsync();
         if (_tikSayisi % 2 == 0 && _sayfa == Sayfa.Uygulama) _ = PencereleriYenileAsync();
@@ -200,7 +204,7 @@ public sealed partial class AdaPenceresi : Window
         switch (_sayfa)
         {
             case Sayfa.Kontrol: ListeyiKapat(); _ = KontrolYenileAsync(); break;
-            case Sayfa.Muzik: MuzikYaz(); break;
+            case Sayfa.Muzik: MuzikYaz(); _ = SirayiOkuAsync(); break;
             case Sayfa.Uygulama: _ = UygulamaYenileAsync(); break;
             case Sayfa.Pano: PanoYaz(); break;
             case Sayfa.Pc: PcAcildi(); break;

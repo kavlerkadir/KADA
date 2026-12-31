@@ -29,12 +29,13 @@ KADA ilk açılışta kendini oturumla birlikte başlayacak şekilde ayarlar; ay
 | Ses, ses çıkışı, mikrofon, Wi-Fi, Bluetooth, parlaklık | ✓ | ✓ |
 | Çalan şarkı: kapak, sarma, ileri, geri | ✓ | ✓ |
 | Şarkı arama: YouTube Music, Spotify, Apple Music, Deezer, SoundCloud, TIDAL | ✓ | ✓ |
+| Yazarken arama, şarkı sırası | ✓ | ✓ |
 | Yalnızca şarkının sesini değiştiren kısayollar | ✓ | ✓ (Wayland'da komutla) |
 | Açık pencereler, sık kullanılanlar | ✓ | ✓ (Wayland'da kısıtlı) |
 | Pano geçmişi, dosya rafı, sürükle bırak | ✓ | ✓ |
 | İşlemci, ekran kartı, bellek, disk, ağ | ✓ | ✓ |
 | Güç modu: tasarruf, dengeli, performans | ✓ | ✓ |
-| Klavye ışığı | Bilgisayara göre, aşağıda | Çekirdeğin tanıdığı klavyelerde |
+| Klavye ışığı | Modele göre, aşağıda | Çekirdeğin tanıdığı klavyelerde |
 | Claude, ChatGPT ya da Gemini'ye soru sorma | ✓ | ✓ |
 | Ekran görüntüsü | ✓ | ✓ |
 | Tam ekran oyun ve videoda gizlenme | ✓ | ✓ (Wayland'da kısıtlı) |
@@ -48,14 +49,17 @@ KADA ilk açılışta kendini oturumla birlikte başlayacak şekilde ayarlar; ay
 
 Ayarlarda ya da ilk aramada kullandığın uygulamayı seç. Her uygulama dışarıdan farklı şeylere izin veriyor:
 
-| Uygulama | Şarkı arayınca |
-|---|---|
-| YouTube Music | Sonuçlar KADA'da çıkar. Windows'ta şarkı KADA'nın içinde çalar, Linux'ta tarayıcıda açılır |
-| Spotify | Arama Spotify'da açılır. Bir kez bağlarsan (Premium gerekir) sonuçlar KADA'da çıkar ve şarkı Spotify'da hemen çalar |
-| Apple Music | Sonuçlar KADA'da çıkar, seçtiğin şarkının sayfası açılır, oynat'a sen basarsın |
-| Deezer | Sonuçlar KADA'da çıkar, seçtiğin şarkı Deezer'da açılır |
-| SoundCloud, TIDAL | Arama uygulamanın kendi sayfasında açılır |
-| Diğer | Arama kapalı; şarkıyı gösterme, durdurma ve ses kısayolları yine çalışır |
+Yazarken sonuçlar kendiliğinden gelir, Enter gerekmez. Sonucun yanındaki **+** şarkıyı sıraya ekler; şarkı bitince sıradaki başlar.
+
+| Uygulama | Şarkı arayınca | Sıra |
+|---|---|---|
+| YouTube Music | Sonuçlar KADA'da çıkar. Windows'ta şarkı KADA'nın içinde çalar, Linux'ta tarayıcıda açılır | Var. Eklediklerin bitince YouTube benzer şarkılarla sürdürür |
+| Spotify, bağlı (Premium gerekir) | Sonuçlar KADA'da çıkar ve şarkı Spotify'da hemen çalar | Var, Spotify'ın kendi sırası. Eklenen şarkı buradan çıkarılamaz |
+| Spotify, bağlı değil | Öneriler KADA'da çıkar, seçtiğin şarkı Spotify'ın aramasında açılır | Yok |
+| Deezer | Sonuçlar KADA'da çıkar, seçtiğin şarkı Deezer'da açılır | Var, sırayı KADA tutar ve sonraki şarkıyı açar |
+| Apple Music | Sonuçlar KADA'da çıkar, seçtiğin şarkının sayfası açılır, oynat'a sen basarsın | Var, ama her şarkıda oynat'a sen basarsın |
+| SoundCloud, TIDAL | Öneriler KADA'da çıkar, seçtiğin şarkı uygulamanın aramasında açılır | Yok, bu uygulamalar izin vermiyor |
+| Diğer | Arama kapalı; şarkıyı gösterme, durdurma ve ses kısayolları yine çalışır | Yok |
 
 **Spotify'ı bağlamak:** Spotify her uygulamayı en çok 5 kişiyle sınırladığı için herkes kendi kimliğini alır.
 
@@ -69,16 +73,28 @@ Wayland'da sistem ayarlarındaki klavye kısayollarına şu komutları ekle: `ka
 
 ## Güç modu ve klavye ışığı
 
-KADA bilgisayarını tanır, desteklediğini gösterir, desteklemediğini gizler.
+Mod ve klavye bölümleri her bilgisayarda görünür. KADA modeli kendisi tanır; ışığa ulaşamadığı klavyede nedenini söyler, üreticinin uygulamasını ya da Windows'un ışık sayfasını açar.
 
-| Bilgisayar | Güç modu | Klavye ışığı |
-|---|---|---|
-| Windows, her marka | Windows'un güç modu | Windows 11'in Dinamik Aydınlatma'sına uyanlarda Windows'un ışık sayfasını açar |
-| Windows, ASUS dizüstü | Windows'un güç modu ve fan profili | Kapalı, az, orta, tam |
-| Windows, Casper Excalibur | Üreticinin üç modu | Renk, efekt, bölge, parlaklık |
-| Linux, her marka | Sistemin güç modu (`power-profiles-daemon` ya da `tuned-ppd`) | Çekirdeğin tanıdığı klavyelerde parlaklık |
+Windows'ta mod düğmeleri her markada Windows'un güç modunu değiştirir. Aşağıdakilerde fazlası var:
 
-ASUS desteği, ASUS'un kendi kurduğu sürücüyü kullanır ve gerçek bir ASUS'ta henüz denenmedi; sorun görürsen Issues sayfasına yaz. KADA hiçbir markada sürücü kurmaz.
+| Windows bilgisayarı | Üreticinin fan profili | Klavye ışığı | İzin |
+|---|---|---|---|
+| Casper Excalibur | Var | Renk, efekt, bölge, parlaklık | Bir kez, isteğe bağlı |
+| ASUS (ROG, TUF, Zenbook...) | Var | Parlaklık | Gerekmez |
+| Game Garaj Slayer ve ITE 8291 klavyeli benzer gövdeler | Bazı modellerde | Renk ve parlaklık | Işık için gerekmez |
+| Lenovo Legion, LOQ, IdeaPad Gaming | Var | Dört bölgeli klavyelerde renk, beyaz ışıklılarda parlaklık | Bir kez |
+| HP OMEN, Victus | Tanınan modellerde | Açma, kapama; bazılarında renk | Bir kez |
+| Acer Nitro, Predator | Var | Dört bölgeli klavyelerde renk ve parlaklık | Bir kez |
+| MSI | Tanınan modellerde | Parlaklık | Bir kez |
+| Dell G serisi, Alienware | Var | Yok | Bir kez |
+| Clevo ve Uniwill gövdeliler (Monster gibi) | Bazı modellerde | Renk ve parlaklık | Bir kez |
+| Diğerleri | Yok | Yok, yol gösterir | Gerekmez |
+
+**Bu listeden yalnızca Casper Excalibur'un komutları gerçek bir bilgisayarda kullanıldı.** Diğerleri açık belgelere göre yazıldı ve gerçek cihazda denenmedi. KADA önce okuyarak tanır; beklediği yanıtı almazsa donanıma hiçbir şey yazmaz. Sorun görürsen modelini yazarak Issues sayfasından bildir.
+
+"Bir kez" yazanlarda Mod ya da Klavye ışığı sayfasındaki **İzin ver** düğmesi Windows'un yönetici onayını ister ve `Program Files\Kada` klasörüne küçük bir yardımcı kurar; KADA'yı kaldırınca o da silinir. KADA hiçbir markada sürücü kurmaz.
+
+Linux'ta her markada sistemin güç modu (`power-profiles-daemon` ya da `tuned-ppd`) ve çekirdeğin tanıdığı klavyelerde parlaklık değişir.
 
 ## Yapay zekâ
 
@@ -111,14 +127,14 @@ Windows'ta Ayarlar > Uygulamalar, `.deb` için `sudo apt remove kada`, `tar.gz` 
 
 - `src/Kada`: Windows uygulaması (WPF). `Core` ve `Ortak` klasörleri iki sistemde ortaktır
 - `src/Kada.Linux`: Linux uygulaması (Avalonia)
-- `src/KadaMod`: yalnızca Excalibur dizüstülerde, izin verilirse kurulan mod yardımcısı
+- `src/KadaMod`: fan profili ve klavye ışığı için izin verilirse kurulan yardımcı
 - `tests/Kada.Tests`: testler
 
-Releases sayfasında `v1.1.0` gibi bir etiketle sürüm açılınca GitHub Actions paketleri derler ve o sürüme ekler. Etiket, `src/Kada/Kada.csproj` içindeki sürümle aynı olmalı.
+Releases sayfasında `v1.2.0` gibi bir etiketle sürüm açılınca GitHub Actions paketleri derler ve o sürüme ekler. Etiket, `src/Kada/Kada.csproj` içindeki sürümle aynı olmalı.
 
 ## English
 
-A Dynamic Island for Windows and Linux. It stays hidden at the top of the screen until you point at it or press Alt+V. It has quick settings, music with search for YouTube Music, Spotify, Apple Music, Deezer, SoundCloud and TIDAL, hotkeys that change only the song's volume, power modes, keyboard backlight where the computer allows it, open windows, clipboard history, a file shelf, system info, and an AI tab that works with your own Claude, ChatGPT or Gemini API key. The interface is in Turkish for now.
+A Dynamic Island for Windows and Linux. It stays hidden at the top of the screen until you point at it or press Alt+V. It has quick settings, music with search for YouTube Music, Spotify, Apple Music, Deezer, SoundCloud and TIDAL, results as you type, a song queue, hotkeys that change only the song's volume, power modes on every PC, vendor fan profiles and keyboard backlight on supported models (only Casper Excalibur has been used on real hardware, the rest is untested), open windows, clipboard history, a file shelf, system info, and an AI tab that works with your own Claude, ChatGPT or Gemini API key. The interface is in Turkish for now.
 
 - **Windows 10 (1809+) and 11:** run `KADA-Windows-x64.exe`. It is not code signed, so SmartScreen may ask you to choose *More info > Run anyway*.
 - **Ubuntu, Debian, Mint:** `sudo apt install ./KADA-Linux-x64.deb`
@@ -131,4 +147,4 @@ KADA collects no data. API keys stay on your computer and questions go straight 
 
 [MIT](LICENSE). Kullanılan bileşenler / Components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-Claude, ChatGPT, Gemini, YouTube Music, Spotify, Apple Music, Deezer, SoundCloud, TIDAL, Windows, ASUS, Dynamic Island ve Excalibur kendi sahiplerinin markalarıdır. KADA bu şirketlerle bağlantılı değildir. / KADA is not affiliated with any of these companies.
+Claude, ChatGPT, Gemini, YouTube Music, Spotify, Apple Music, Deezer, SoundCloud, TIDAL, Windows, ASUS, Lenovo, HP, Acer, MSI, Dell, Dynamic Island ve Excalibur kendi sahiplerinin markalarıdır. KADA bu şirketlerle bağlantılı değildir. / KADA is not affiliated with any of these companies.

@@ -66,6 +66,7 @@ public sealed class MedyaServisi
 
     Task Yap(string uye) => Durum is { } d ? Veriyolu.YapAsync(Veriyolu.Oturum, d.Servis, Nesne, Oynatici, uye) : Task.CompletedTask;
     public Task OynatAsync() => Yap("PlayPause");
+    public Task DuraklatAsync() => Durum is { Caliyor: true } ? Yap("Pause") : Task.CompletedTask;
     public Task SonrakiAsync() => Yap("Next");
     public Task OncekiAsync() => Yap("Previous");
 

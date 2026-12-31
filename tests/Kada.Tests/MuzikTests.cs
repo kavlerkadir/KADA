@@ -214,7 +214,7 @@ public class SpotifyTests : IDisposable
         var s = Servis();
         Assert.Equal(new SarkiSonucu(Sarki, "Ad", "S1, S2 • Al • 1:01", "https://k"), Assert.Single(await s.AraAsync("a b", default)));
         var acildi = 0;
-        await s.CalAsync(Sarki, () => acildi++, default, 10);
+        await s.CalAsync(new(Sarki, "Ad", "", null), () => acildi++, default, 10);
         Assert.Equal(1, acildi);
         Assert.Contains("spotify:track:" + Sarki, _istekler[^1]); Assert.Contains("Bearer ER", _istekler[^1]);
         Assert.Single(_istekler, i => i.StartsWith("POST /api/token"));

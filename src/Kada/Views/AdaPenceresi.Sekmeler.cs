@@ -30,10 +30,10 @@ public partial class AdaPenceresi
 
     /// <summary>Her ana sekmede en son bakılan sayfa.</summary>
     readonly Dictionary<Ana, Sekme> _sonSayfa = [];
-    bool _modVar, _klavyeVar;
+    bool _hazir; // Donanım tanınana kadar mod ve klavye sayfaları gösterilmez.
     Ana? _yazilanAna;
 
-    bool SayfaVar(Sekme s) => s switch { Sekme.Mod => _modVar, Sekme.Klavye => _klavyeVar, _ => true };
+    bool SayfaVar(Sekme s) => s switch { Sekme.Mod or Sekme.Klavye => _hazir, _ => true };
     Ana AnaBul(Sekme s) => Analar.First(a => a.Sayfalar.Any(x => x.S == s));
     /// <summary>Ayrıntıya girilince seçicinin yerini geri düğmesi alır.</summary>
     bool SeciciVar => AnaBul(_sekme).Sayfalar.Count(x => SayfaVar(x.S)) > 1 && !(_sekme == Sekme.Sistem && _bolum != Services.SistemBolumu.Genel);
@@ -62,10 +62,10 @@ public partial class AdaPenceresi
         switch (_sekme)
         {
             case Sekme.Kontrol: _kontrolTik = 0; _diger = false; CikislariGizle(); KontrolYaz(); break;
-            case Sekme.Muzik: _ = SarkiSesiOkuAsync(); break;
+            case Sekme.Muzik: SirayiKapat(); _ = SarkiSesiOkuAsync(); SirayiYenile(); break;
             case Sekme.Pano: PanoYaz(); break;
             case Sekme.Raf: _ = RafYenileAsync(); break;
-            case Sekme.Klavye: if (KlavyeBasit.Visibility == Visibility.Visible) _ = KademeYazAsync(); else KlavyeYaz(); break;
+            case Sekme.Klavye: if (KlavyeBasit.Visibility == Visibility.Visible) _ = IsikYazAsync(); else KlavyeYaz(); break;
             case Sekme.Mod: _modTik = 0; break;
             case Sekme.Uygulama: _ = PencereleriOkuAsync(); break;
             case Sekme.Sik: _ = SikOkuAsync(); break;

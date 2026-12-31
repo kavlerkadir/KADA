@@ -95,5 +95,6 @@ Section "Uninstall"
   RMDir "$LOCALAPPDATA\Kada"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Kada"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Kada"
+  DeleteRegKey HKCU "Software\Kada"
   DeleteRegKey HKCU "${KALDIR}"
 SectionEnd

@@ -66,16 +66,40 @@ public partial class AdaPenceresi
         AramaIpucu.Visibility = AramaKutusu.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         AramaSil.Visibility = AramaKutusu.Text.Length > 0 || Sonuclar.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         YzIpucu.Visibility = YzKutusu.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (ReferenceEquals(s, AramaKutusu)) YazarkenAra();
     }
 
     // ---- Şarkı arama ----
 
-    void AramaTus(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { e.Handled = true; _ = AraAsync(); } }
+    readonly System.Windows.Threading.DispatcherTimer _yazmaBekle = new();
+    /// <summary>Sonuçları ekranda olan yazı; aynı yazı ikinci kez aranmaz.</summary>
+    string _aranan = "";
+
+    void AramaTus(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { e.Handled = true; _yazmaBekle.Stop(); _ = AraAsync(enter: true); } }
+
+    /// <summary>Yazarken, kısa bir duraklamada sonuçlar kendiliğinden gelir.</summary>
+    void YazarkenAra()
+    {
+        _yazmaBekle.Stop();
+        if (_onizleme) return;
+        var yazi = AramaKutusu.Text.Trim();
+        if (yazi.Length == 0)
+        {
+            _arama?.Cancel(); _aranan = "";
+            if (_siraAcik || Sonuclar.Children.Count == 0 && AramaNotu.Text.Length == 0) return;
+            SonucYaz([]); AramaNotu.Text = ""; MuzikYaz(); Yenile();
+            return;
+        }
+        if (yazi.Length < 2 || yazi == _aranan) return;
+        _yazmaBekle.Interval = _u.Muzik?.YazmaBeklemesi ?? TimeSpan.FromMilliseconds(300);
+        _yazmaBekle.Start();
+    }
+
     void AramaSilTikla(object s, RoutedEventArgs e) { AramayiBitir(); Yenile(); }
 
     void AramayiBitir()
     {
-        _arama?.Cancel();
+        _arama?.Cancel(); _yazmaBekle.Stop(); _aranan = ""; _siraAcik = false;
         SonucYaz([]); AramaNotu.Text = "";
         AramaKutusu.Clear();
         AramaSil.Visibility = Visibility.Collapsed;
@@ -130,33 +154,29 @@ public partial class AdaPenceresi
         }
     }
 
-    async Task AraAsync()
+    async Task AraAsync(bool enter = false)
     {
         var sorgu = AramaKutusu.Text.Trim();
         if (sorgu.Length == 0) return;
         _arama?.Cancel();
         var iptal = (_arama = new()).Token;
-        SonucYaz([]);
+        _siraAcik = false;
         if (_u.Muzik is not { } m) { UygulamaSor(); return; }
         if (m.Kimlik == MuzikUygulamasi.Diger) return;
-        if (!m.IcerideArar(_u.Spotify.Bagli))
-        {
-            var (uygulama, web) = m.AramaSayfasi(sorgu);
-            AramayiBitir(); Kapat();
-            UygulamadaAc(uygulama, web);
-            return;
-        }
-        AramaNotu.Text = "Aranıyor…";
-        Yenile();
+        var iceride = SirayaEklenir(m);
+        if (enter && !iceride) { UygulamadaAra(m, sorgu); return; }
+        // Yazarken eski sonuçlar yenileri gelene kadar kalır; liste her harfte yanıp sönmesin.
+        if (Sonuclar.Children.Count == 0) { AramaNotu.Text = "Aranıyor…"; MuzikYaz(); Yenile(); }
         try
         {
             var sonuc = m.Kimlik switch
             {
                 MuzikUygulamasi.YouTubeMusic => await _u.YtMuzik.AraAsync(sorgu, iptal),
-                MuzikUygulamasi.Spotify => await _u.Spotify.AraAsync(sorgu, iptal),
-                _ => await MuzikArama.AraAsync(m.Kimlik, sorgu, iptal)
+                MuzikUygulamasi.Spotify when iceride => await _u.Spotify.AraAsync(sorgu, iptal),
+                _ => await MuzikArama.AraAsync(iceride ? m.Kimlik : MuzikUygulamasi.Deezer, sorgu, iptal)
             };
             if (iptal.IsCancellationRequested) return;
+            _aranan = sorgu;
             SonucYaz(sonuc);
             AramaNotu.Text = sonuc.Count == 0 ? "Sonuç bulunamadı" : "";
         }
@@ -168,36 +188,63 @@ public partial class AdaPenceresi
             SonucYaz([]);
             AramaNotu.Text = "Arama yapılamadı";
         }
-        Yenile();
+        MuzikYaz(); Yenile();
+    }
+
+    void UygulamadaAra(MuzikBilgisi m, string yazi)
+    {
+        var (uygulama, web) = m.AramaSayfasi(yazi);
+        AramayiBitir(); Kapat();
+        UygulamadaAc(uygulama, web);
     }
 
     void SonucYaz(IReadOnlyList<SarkiSonucu> liste)
     {
         Sonuclar.Children.Clear();
+        if (liste.Count == 0 || _u.Muzik is not { } m && !_onizleme) return;
+        m = _u.Muzik ?? MuzikBilgisi.Al(MuzikUygulamasi.YouTubeMusic);
+        var eklenir = SirayaEklenir(m);
         foreach (var s in liste)
         {
-            var izgara = new Grid { Width = 420, Height = 40 };
-            izgara.Children.Add(new Border
+            var satir = SarkiSatiri(s, eklenir ? () => CalAsync(s) : () => { UygulamadaAra(m, MuzikBilgisi.AramaYazisi(s)); return Task.CompletedTask; });
+            if (eklenir) satir.Children.Add(SatirDugmesi("\uE710", $"Sıraya ekle: {s.Baslik}", async d =>
             {
-                Width = 34, Height = 34, CornerRadius = new(7), HorizontalAlignment = HorizontalAlignment.Left,
-                Background = s.Kapak is null ? (Brush)Resources["Cerceve"] : new ImageBrush(new BitmapImage(new Uri(s.Kapak))) { Stretch = Stretch.UniformToFill }
-            });
-            var yazi = new StackPanel { Margin = new(46, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            yazi.Children.Add(new TextBlock { Text = s.Baslik, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            var alt = new TextBlock { Text = s.Ayrinti, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
-            alt.SetResourceReference(TextBlock.ForegroundProperty, "Soluk");
-            yazi.Children.Add(alt);
-            izgara.Children.Add(yazi);
-            var d = new Button { Content = izgara, Height = 44, Tag = "10" };
-            System.Windows.Automation.AutomationProperties.SetName(d, $"{s.Baslik}, {s.Ayrinti}");
-            d.Click += (_, _) => _ = CalAsync(s);
-            Sonuclar.Children.Add(d);
+                d.IsEnabled = false;
+                if (await SirayaEkleAsync(s)) ((Simge)d.Content).Text = "\uE73E"; else d.IsEnabled = true;
+            }));
+            Sonuclar.Children.Add(satir);
         }
+        if (eklenir) return;
+        var not = new TextBlock { Text = $"Seçtiğin şarkı {m.Yerde} aranır." + (m.Kimlik == MuzikUygulamasi.Spotify ? " Buradan çalmak ve sıra için ayarlardan bağlan." : $" {m.Ad} sıraya eklemeye izin vermiyor."), Height = 24, Margin = new(12, 6, 12, 0), FontSize = 11 };
+        not.SetResourceReference(TextBlock.ForegroundProperty, "Soluk");
+        Sonuclar.Children.Add(not);
+    }
+
+    /// <summary>Kapak, ad ve ayrıntıdan oluşan satır; sağına düğme eklenebilir.</summary>
+    Grid SarkiSatiri(SarkiSonucu s, Func<Task>? tik)
+    {
+        var izgara = new Grid { Width = 420, Height = 40 };
+        izgara.Children.Add(new Border
+        {
+            Width = 34, Height = 34, CornerRadius = new(7), HorizontalAlignment = HorizontalAlignment.Left,
+            Background = s.Kapak is null ? (Brush)Resources["Cerceve"] : new ImageBrush(new BitmapImage(new Uri(s.Kapak))) { Stretch = Stretch.UniformToFill }
+        });
+        var yazi = new StackPanel { Margin = new(46, 0, 40, 0), VerticalAlignment = VerticalAlignment.Center };
+        yazi.Children.Add(new TextBlock { Text = s.Baslik, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        var alt = new TextBlock { Text = s.Ayrinti, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
+        alt.SetResourceReference(TextBlock.ForegroundProperty, "Soluk");
+        yazi.Children.Add(alt);
+        izgara.Children.Add(yazi);
+        var d = new Button { Content = izgara, Height = 44, Tag = "10" };
+        System.Windows.Automation.AutomationProperties.SetName(d, $"{s.Baslik}, {s.Ayrinti}");
+        if (tik is not null) d.Click += (_, _) => _ = tik();
+        return new Grid { Height = 44, Children = { d } };
     }
 
     async Task CalAsync(SarkiSonucu s)
     {
         if (_u.Muzik is not { } m) return;
+        _arama?.Cancel(); _yazmaBekle.Stop(); _siraAcik = false;
         SonucYaz([]);
         AramaNotu.Text = $"Açılıyor: {s.Baslik}";
         Yenile();
@@ -226,7 +273,7 @@ public partial class AdaPenceresi
         try
         {
             using var sure = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            await _u.Spotify.CalAsync(s.Kimlik, () => UygulamadaAc("spotify:", m.Site), sure.Token);
+            await _u.Spotify.CalAsync(s, () => UygulamadaAc("spotify:", m.Site), sure.Token);
             AramayiBitir(); Yenile();
         }
         catch (Exception e) when (e is SpotifyHatasi or OperationCanceledException or JsonException)
@@ -261,7 +308,7 @@ public partial class AdaPenceresi
                 d.Click += (_, _) =>
                 {
                     _u.Ayarlar.MuzikUygulamasi = b.Kimlik.ToString(); _u.AyarDegisti();
-                    if (b.Kimlik == MuzikUygulamasi.Diger) { AramayiBitir(); Yenile(); } else _ = AraAsync();
+                    if (b.Kimlik == MuzikUygulamasi.Diger) { AramayiBitir(); Yenile(); } else { Sonuclar.Children.Clear(); _ = AraAsync(); }
                 };
                 p.Children.Add(d);
             }
